@@ -6,7 +6,10 @@ window.Z = window.Z || {};
 {
 const L = Z.LEVELS = {
   words:   { name: "So'z zanjiri", up: .9, down: .6, start: 3, steps: [{ n: 8 }, { n: 10 }, { n: 12 }, { n: 15 }, { n: 18 }, { n: 20 }, { n: 25 }, { n: 30 }].map((x, i) => ({ ...x, label: `${x.n} so'z` })) },
-  palace:  { name: 'Xotira saroyi', up: .9, down: .6, start: 1, steps: [8, 10, 12, 15, 18, 20].map(n => ({ n, label: `${n} joy` })) },
+  palace:  { name: 'Xotira saroyi', up: .9, down: .6, start: 1, steps: [
+    ...[8, 10, 12, 15, 18, 20].map(n => ({ n, sec: 0, order: 'fwd', label: `${n} joy` })),
+    { n: 20, sec: 10, order: 'rev', label: '20 joy, 10 s, teskari' }, { n: 20, sec: 6, order: 'rand', label: '20 joy, 6 s, aralash' },
+    { n: 25, sec: 6, order: 'rand', label: '25 joy, 6 s, aralash' }, { n: 30, sec: 5, order: 'rand', label: '30 joy, 5 s, aralash' }] },
   digits:  { name: 'Raqamlar', up: .9, down: .6, start: 3, steps: [8, 12, 16, 20, 24, 28, 32, 40].map(n => ({ n, label: `${n} xona` })) },
   faces:   { name: 'Yuz va ismlar', up: .9, down: .6, start: 2, steps: [{ n: 3, sec: 45 }, { n: 4, sec: 50 }, { n: 5, sec: 60 }, { n: 6, sec: 60 }, { n: 8, sec: 75 }, { n: 10, sec: 90 }].map(x => ({ ...x, label: `${x.n} kishi` })) },
   scene:   { name: 'Rasm kuzatuvi', up: .85, down: .55, start: 1, steps: [{ n: 8, sec: 60 }, { n: 9, sec: 45 }, { n: 10, sec: 40 }, { n: 11, sec: 35 }, { n: 12, sec: 30 }, { n: 12, sec: 22 }].map(x => ({ ...x, label: `${x.n} narsa, ${x.sec} s` })) },
@@ -18,7 +21,9 @@ const L = Z.LEVELS = {
     { t: '2x1', label: '2 xonali × 1 xonali' }, { t: '2x2e', label: '2 xonali × 2 xonali, oson' }, { t: '2x2', label: '2 xonali × 2 xonali' },
     { t: 'pct', label: "ko'paytirish va foizlar" }, { t: '3x2', label: '3 xonali × 2 xonali' }] },
   sudoku:  { name: 'Sudoku', up: .9, down: .5, start: 1, steps: [38, 34, 31, 28, 25].map((g, i) => ({ g, label: ['juda oson', 'oson', "o'rtacha", 'qiyin', 'juda qiyin'][i] })) },
-  pause:   { name: "O'ylab javob", up: .8, down: .5, start: 0, steps: [{ q: 'easy', label: 'oddiy savollar' }, { q: 'opinion', label: 'fikr savollari' }, { q: 'tough', label: 'noqulay savollar' }, { q: 'tough', lim: 20, label: 'noqulay, 20 s javob' }] },
+  look:    { name: 'Joyni kuzatish', up: .8, down: .5, start: 1, steps: [{ sec: 120, goal: 10, delay: 0 }, { sec: 120, goal: 15, delay: 0 }, { sec: 90, goal: 15, delay: 0 }, { sec: 90, goal: 20, delay: 30 }, { sec: 60, goal: 20, delay: 30 }, { sec: 60, goal: 25, delay: 60 }, { sec: 45, goal: 25, delay: 60 }].map(x => ({ ...x, label: `${x.sec} s, ${x.goal} detal${x.delay ? `, ${x.delay} s kutish` : ''}` })) },
+  deep:    { name: 'Chuqur diqqat', up: .8, down: .55, start: 2, steps: [10, 15, 20, 25, 30, 40, 50].map(min => ({ min, label: `${min} daqiqa` })) },
+  pause:   { name: "O'ylab javob", up: .8, down: .5, start: 0, steps: [{ q: 'easy', label: 'oddiy savollar' }, { q: 'opinion', label: 'fikr savollari' }, { q: 'tough', fu: 1, label: 'noqulay savollar, qayta savol bilan' }, { q: 'tough', lim: 20, fu: 1, label: 'noqulay, 20 s javob' }, { q: 'work', lim: 30, fu: 2, label: "ish suhbati, 30 s, ko'p qayta savol" }, { q: 'mix', lim: 20, fu: 2, label: 'aralash, 20 s, ko\'p qayta savol' }] },
   no:      { name: 'Qisqa rad etish', up: .8, down: .5, start: 0, steps: [{ push: 0, label: 'oddiy so\'rovlar' }, { push: 1, label: '1 marta qayta so\'rash' }, { push: 2, label: '2 marta qayta so\'rash' }, { push: 2, lim: 30, label: 'qayta so\'rash, 30 s' }] },
   voice:   { name: 'Ovoz va qomat', up: .75, down: .45, start: 0, steps: [{ t: 's', label: 'qisqa matn' }, { t: 'm', label: "o'rtacha matn" }, { t: 'l', label: 'uzun matn' }, { t: 'free', label: '1 daqiqa erkin nutq' }] },
   brave:   { name: 'Kunlik jasorat', up: .9, down: .5, start: 0, steps: ['juda kichik', 'kichik', "o'rtacha", 'jasoratli', 'katta'].map(label => ({ label })) },

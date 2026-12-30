@@ -74,48 +74,7 @@ const xIntro = (P, L, img, ic, text, go, onGo, extra = '') => P.set(Z.dIntro(img
 const fmtSum = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 Z.fmtSum = fmtSum;
 
-/* ============ 1. pause before answering ============ */
-const PQ = {
-  easy: ["Bugun ertalab nima qildingiz va nega aynan shunday?", "Eng yoqtirgan faslingiz qaysi va nima uchun?", "Bo'sh vaqtingizda nima qilishni yoqtirasiz?", "Bolaligingizdagi eng yaxshi xotirangiz qaysi?", "Qaysi shaharga borishni xohlardingiz va nega?", "Kecha nima yangilik bilib oldingiz?", "Do'stingizda qaysi fazilatni qadrlaysiz?", "Sizni nima tez xursand qiladi?", "Oxirgi o'qigan kitobingiz yoki ko'rgan kinongiz qaysi?", "Ertaga eng muhim ishingiz nima?"],
-  opinion: ["Telefon odamlarni yaqinlashtiradimi yoki uzoqlashtiradimi?", "Maktabda qaysi fan eng kerakli va nima uchun?", "Pul baxt keltiradimi?", "Odamni birinchi taassurotga qarab baholash to'g'rimi?", "Qaysi kasb kelajakda yo'qolishi mumkin?", "Kitob o'qish yoki video ko'rish, qaysi biri foydaliroq?", "Do'stga achchiq haqiqatni aytish kerakmi?", "Yaxshi rahbar qanday bo'lishi kerak?", "Shaharda yashagan yaxshimi yoki qishloqda?", "Omad muhimmi yoki mehnat?"],
-  tough: ["Nega bu ishni hali tugatmadingiz?", "Sizning eng katta kamchiligingiz nima?", "Nega aynan sizni tanlashimiz kerak?", "O'tgan safar va'dangizni bajarmadingiz, nega?", "Bu safar ham noto'g'ri qilgan bo'lsangiz-chi?", "Nega boshqalar sizdan yaxshiroq natija ko'rsatdi?", "Bu fikringiz juda sodda emasmi?", "Agar xato qilganingizni bilsangiz, nima qilasiz?", "Nima uchun sizga ishonishim kerak?", "Bu pulni qanday qaytarasiz?"]
-};
-R.xPause = (P, c) => {
-  const L = Z.lvl('pause', c), st = L.step, qs = Z.sample(PQ[st.q], 6), lim = st.lim || 0;
-  P.title(c.kick || 'Xarakter yo\'li', "O'ylab javob");
-  P.busy = () => false;
-  xIntro(P, L, 'i-taymer', 'pause', `${qs.length} ta savol chiqadi. Har birini o'qing, sekin nafas oling, 2-3 soniya o'ylang va «Gapiraman» ni bosib, javobni ovoz chiqarib ayting.${lim ? ` Har javobga ${lim} soniya.` : ''} Ilova to'xtashingizni o'lchaydi.`, 'Boshlash', () => ask(0));
-  const log = [];
-  function ask(i) {
-    P.busy = () => true;
-    if (i >= qs.length) return finish();
-    const t0 = now();
-    P.set(`<div class="qdots">${qs.map((_, j) => `<i class="${j < i ? 'd' : j == i ? 'c' : ''}"></i>`).join('')}</div><div class="qnum">${i + 1}-savol, ${qs.length} tadan</div>
-    <h2 class="disp q">${esc(qs[i])}</h2><div class="pausering" id="pr"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="pr0"/><circle cx="60" cy="60" r="52" class="pr1" id="pr1"/></svg><b class="num" id="pt">0,0</b><span>o'ylang</span></div>
-    <button class="cta" id="sp">Gapiraman</button>`, el => {
-      const pt = $('#pt', el), pr1 = $('#pr1', el), ring = $('#pr', el);
-      const tk = P.every(() => { const s = (now() - t0) / 1000; pt.textContent = s.toFixed(1).replace('.', ','); pr1.style.strokeDashoffset = 327 * (1 - Math.min(1, s / 3)); ring.classList.toggle('ok', s >= 2 && s <= 6); ring.classList.toggle('long', s > 6); }, 100);
-      $('#sp', el).onclick = () => {
-        P.clear(tk); const pause = now() - t0, t1 = now();
-        const fb = pause < 2000 ? ['warn', 'Shoshildingiz. Keyingisida 2 soniya kuting'] : pause > 6000 ? ['warn', "Biroz uzoq o'yladingiz. 2-4 soniya yetarli"] : ['good', "Yaxshi to'xtash"];
-        Z.buzz(pause < 2000 || pause > 6000 ? [30, 40, 30] : 15);
-        P.set(`<div class="qnum">${i + 1}-savol</div><h2 class="disp q">${esc(qs[i])}</h2><p class="phase2 ${fb[0]}">${fb[1]}: ${(pause / 1000).toFixed(1).replace('.', ',')} s</p>
-        <div class="speak"><i></i><i></i><i></i><b class="num" id="st">${lim ? Z.msS(lim) : '0:00'}</b><span>Ovoz chiqarib javob bering</span></div><button class="cta lil" id="dn">Tugatdim</button>`, el2 => {
-          let ended = false;
-          const end = () => { if (ended) return; ended = true; P.clear(t2); log.push({ pause, len: now() - t1, over: lim && now() - t1 >= lim * 1000 ? 1 : 0 }); ask(i + 1); };
-          const t2 = P.every(() => { const s = (now() - t1) / 1000; $('#st', el2).textContent = Z.msS(lim ? Math.max(0, lim - s) : s); if (lim && s >= lim) { Z.buzz(60); end(); } }, 250);
-          $('#dn', el2).onclick = end;
-        });
-      };
-    });
-  }
-  function finish() {
-    const ok = log.filter(x => x.pause >= 2000 && x.pause <= 6000).length, fast = log.filter(x => x.pause < 2000).length, slow = log.filter(x => x.pause > 6000).length;
-    const avg = log.reduce((a, x) => a + x.pause, 0) / log.length, len = log.reduce((a, x) => a + x.len, 0) / log.length;
-    const r = { k: 'pause', n: log.length, ok, fast, slow, avgPause: Math.round(avg), avgLen: Math.round(len), short: log.filter(x => x.len < 4000).length, q: st.q };
-    P.finish(Z.lvDone(r, L, ok / log.length));
-  }
-};
+/* 1. pause before answering: see javob.js */
 
 /* ============ 2. a short no ============ */
 const NOQ = [
@@ -211,6 +170,7 @@ async function micStart() {
     return { stop, level: () => frames.length ? frames[frames.length - 1] : 0 };
   } catch (e) { return null; }
 }
+Z.micStart = micStart;
 Z.voiceStats = frames => {
   if (!frames || frames.length < 20) return null;
   const sorted = frames.slice().sort((a, b) => a - b), floor = Math.max(1e-4, sorted[Math.floor(sorted.length * .15)]);
@@ -504,32 +464,7 @@ Z.BRAVE = [
   ["Guruhda birinchi bo'lib gapiring yoki taklif bering.", "Notanish odam bilan 2 daqiqa suhbatlashing.", "Do'konda muloyim chegirma so'rang.", "Rahbaringiz yoki ustozingizga bitta taklif ayting.", "Kimdir noto'g'ri gapirsa, muloyim boshqa fikringizni ayting.", "Xizmat ko'rsatuvchiga muammoni aniq va xotirjam tushuntiring."],
   ["5 va undan ko'p kishi oldida 1 daqiqa gapiring.", "Ishda yoki o'qishda yangi vazifa so'rang.", "Notanish odamga yordam taklif qiling.", "Bitta tadbirda 3 ta yangi odam bilan tanishing.", "Kimnidir xafa qilgan bo'lsangiz, to'g'ridan-to'g'ri uzr so'rang.", "Fikringizni ochiq aytish qiyin bo'lgan joyda qisqa va aniq ayting."]
 ];
-const pickBrave = (lv, k) => { const L = Z.BRAVE[lv]; let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % L.length; };
-Z.braveToday = k => { const d = S().days[k], b = d && d.x && d.x.br; if (b) return b; const lv = Z.lv('brave').i; return { lv, i: pickBrave(lv, k) }; };
-const slider = (id, v) => `<div class="fear"><input type="range" min="0" max="10" step="1" value="${v}" id="${id}"><div class="row sp mut"><span>0 xotirjam</span><b class="num" id="${id}v">${v}</b><span>10 juda qo'rqinchli</span></div></div>`;
-Z.braveSheet = (k, onDone) => {
-  const d = dayX(k), cur = Z.braveToday(k), b = { ...cur };
-  const txt = () => Z.BRAVE[b.lv][b.i];
-  Z.sheet(`<div class="shhead">${Z.img('i-yulduz', `<div class="ic">${svg('spark', 2)}</div>`, 'shimg')}<div><div class="kick">Bugungi jasorat, ${b.lv + 1}-daraja</div><h2 class="disp" id="bt">${esc(txt())}</h2></div></div>
-  ${b.done ? '' : `<button class="linkbtn" id="sw">Boshqasini ko'rsatish</button>`}
-  <label class="lbl">Qilishdan oldin qanchalik qo'rqinchli? (0-10)</label>${slider('fb', b.b != null ? b.b : 5)}
-  <div id="aft" ${b.done ? '' : 'hidden'}><label class="lbl">Qilgandan keyin-chi?</label>${slider('fa', b.a != null ? b.a : 3)}<label class="lbl">Qanday o'tdi? (ixtiyoriy)</label><textarea class="inp" id="bn" rows="2">${esc(b.note || '')}</textarea></div>
-  <div class="col" style="margin-top:14px">${b.done ? `<button class="cta" id="sv">Saqlash</button>` : `<button class="cta" id="dn">Qildim</button><button class="cta ghost" id="no">Bugun qila olmadim</button>`}</div>
-  <p class="mut" style="margin-top:10px">Faqat o'zingizga va boshqalarga zararsiz, hurmatli jasoratlar. Natijani o'zingiz belgilaysiz, ilova qo'rquv qanday kamayishini ko'rsatadi.</p>`, s => {
-    $$('input[type=range]', s).forEach(x => x.oninput = () => { $('#' + x.id + 'v', s).textContent = x.value; });
-    const sw = $('#sw', s); if (sw) sw.onclick = () => { b.i = (b.i + 1) % Z.BRAVE[b.lv].length; $('#bt', s).textContent = txt(); Z.buzz(8); };
-    const save = (done, failed) => {
-      b.b = +$('#fb', s).value; if (done) { b.a = +$('#fa', s).value; b.note = $('#bn', s).value.trim().slice(0, 200); }
-      const first = !d.x.br || !d.x.br.graded;
-      b.done = done ? 1 : 0; b.fail = failed ? 1 : 0;
-      if (first && (done || failed)) { b.graded = 1; const p = failed ? .3 : b.a <= 3 ? .95 : b.a <= 6 ? .75 : .55; const u = Z.lvUpdate('brave', p); b.lvNote = u.note; }
-      d.x.br = b; saveDay(k, d); Z.closeSheet(); Z.toast(done ? (b.b - b.a > 0 ? `Qo'rquv ${b.b} dan ${b.a} ga tushdi` : 'Jasorat belgilandi') : "Mayli, ertaga osonrog'i chiqadi"); if (done) Z.chime(); onDone && onDone();
-    };
-    const dn = $('#dn', s); if (dn) dn.onclick = () => { if ($('#aft', s).hidden) { $('#aft', s).hidden = false; dn.textContent = 'Saqlash'; return; } save(true); };
-    const no = $('#no', s); if (no) no.onclick = () => save(false, true);
-    const sv = $('#sv', s); if (sv) sv.onclick = () => save(true);
-  });
-};
+/* Kunlik jasorat 2.0 lives in jasorat.js; Z.BRAVE stays for records made before it. */
 /* day plan: morning 3 tasks, evening review (a runner, so the review gets a result and analysis) */
 Z.planState = k => { const d = S().days[k], p = d && d.plan3; return !p ? 'none' : p.rev ? 'done' : 'plan'; };
 R.xTime = (P, c) => {

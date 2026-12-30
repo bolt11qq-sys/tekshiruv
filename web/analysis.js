@@ -30,14 +30,27 @@ A.words = r => {
 
 A.palace = r => {
   const hit = r.hit || []; if (!hit.length) return null;
-  const L = [], miss = (r.loci || []).map((l, i) => hit[i] ? null : l).filter(Boolean);
-  if (miss.length) L.push(`Bo'sh qolgan joylar: ${list(miss, 6)}.`);
-  if (r.shift) L.push(`${r.shift} ta narsa to'g'ri eslandi, lekin qo'shni joyga yozildi.`);
+  const L = [], loci = r.loci || [], miss = loci.map((l, i) => hit[i] ? null : l).filter(Boolean);
+  const ord = r.order == 'rev' ? ', teskari tartibda' : r.order == 'rand' ? ', aralash tartibda' : '';
+  if (r.order) L.push(`${r.ok} / ${r.n} joy esladingiz${ord}${r.near ? `, ${r.near} tasi bitta harf xatosi bilan` : ''}.`);
+  if (miss.length) L.push(`Unutilgan joylar: ${list(miss, 6)}.`);
+  if (r.shift) L.push(`${r.shift} ta narsa esda qoldi, lekin boshqa joyga yozildi.`);
+  if (r.old) L.push(`${r.old} ta javob eski ro'yxatdan keldi: shu joylarda oldingi tasvirlar hali yashayapti.`);
+  if (r.blank) L.push(`${r.blank} ta joy bo'sh qoldi${r.wrong ? `, ${r.wrong} tasiga boshqa so'z yozildi` : ''}.`);
   const t = third(hit); L.push(`Yo'lning boshi ${pct(t.first, 1)}%, o'rtasi ${pct(t.mid, 1)}%, oxiri ${pct(t.last, 1)}%.`);
+  let fast = null;
+  if (r.enc && r.enc.length == hit.length && !r.sec) {
+    const q = r.enc.map((s, i) => [s, hit[i]]), f = q.filter(x => x[0] < 3), sl = q.filter(x => x[0] >= 3);
+    const avg = r.enc.reduce((a, b) => a + b, 0) / r.enc.length; L.push(`Har joyga o'rtacha ${dec(avg)} soniya sarfladingiz.`);
+    if (f.length >= 2 && sl.length >= 2) { const a = f.filter(x => x[1]).length / f.length, b = sl.filter(x => x[1]).length / sl.length; if (b - a >= .2) { fast = [Math.round(a * 100), Math.round(b * 100)]; L.push(`3 soniyadan tez o'tgan joylarda ${fast[0]}%, sekin o'tganlarda ${fast[1]}% esladingiz.`); } }
+  }
   let tip;
-  if (r.shift >= 2) tip = "Narsalar joyidan siljiyapti. Har joyda narsani o'sha joyning o'ziga bog'lang: eshik dastasiga osilgan, ko'zguda aks etgan.";
-  else if (miss.length && t.mid < t.first) tip = `Yo'lning o'rtasi zaif. ${miss[0]} kabi joylarni aniqroq tasavvur qiling: rangi, yorug'ligi, unda nima turadi.`;
-  else if (pct(r.ok, r.n) >= 90) tip = "Saroy ishlayapti. Ertaga teskari tartibda ham yurib ko'ring.";
+  if (r.old >= 2) tip = "Eski tasvirlar xalaqit beryapti. Yangi tasvirni eskisidan kattaroq va g'alatiroq qiling, yoki boshqa saroyda mashq qiling.";
+  else if (r.shift >= 2) tip = "Narsalar joyidan siljiyapti. Har joyda narsani o'sha joyning o'ziga bog'lang: eshik dastasiga osilgan, ko'zguda aks etgan.";
+  else if (fast) tip = "Shoshilgan joylar tez unutildi. Har joyda tasvirni aniq ko'rmaguncha keyingisiga o'tmang.";
+  else if (miss.length && t.mid < t.first && t.mid < t.last) tip = `Yo'lning o'rtasi zaif. ${miss[0]} kabi joylarni aniqroq tasavvur qiling: rangi, yorug'ligi, unda nima turadi.`;
+  else if (r.near >= 2) tip = "So'zlar esda, lekin yozilishi chalkashyapti. Tasvirda so'zning birinchi tovushini ham eshiting.";
+  else if (pct(r.ok, r.n) >= 90) tip = r.order == 'rand' ? "Aralash tartibda ham ishlayapti. Endi tezlikni oshiring." : "Saroy ishlayapti. Darajangiz oshgach, teskari va aralash tartibda eslaysiz.";
   else tip = "Har joyda 2-3 soniya to'xtang va narsani kattalashtirib, harakatda tasavvur qiling.";
   return { L, tip };
 };
@@ -136,7 +149,47 @@ A.breath = r => {
   return { L, tip };
 };
 
+
+const mm = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+function deep3(r) {
+  const L = [], ans = r.on + r.aware + r.unaware, T = Math.max(60, r.sec || 60);
+  L.push(`${Math.round(T / 60)} daqiqa ishladingiz${r.full ? '' : `, ${r.min} daqiqadan`}. Maqsad: ${['bajarilmadi', 'qisman bajarildi', "to'liq bajarildi"][r.goalDone] || '-'}.`);
+  if (ans) L.push(`${ans} ta tekshiruvda ${r.on} marta ishda edingiz (${pct(r.on, ans)}%).${r.aware + r.unaware ? ` Xayol ${r.aware + r.unaware} marta qochgan, ${r.unaware} tasini o'zingiz sezmagansiz.` : ''}`);
+  if (r.none) L.push(`${r.none} ta tekshiruvga javob berilmadi: o'sha paytda ekranga qaramagansiz yoki uzoqda bo'lgansiz.`);
+  const pr = (r.pr || []).filter(p => p.a != 'none');
+  const h1 = pr.filter(p => p.t < T / 2), h2 = pr.filter(p => p.t >= T / 2), on = a => a.filter(p => p.a == 'on').length;
+  let slump = null;
+  if (h1.length >= 2 && h2.length >= 2) { const a = pct(on(h1), h1.length), b = pct(on(h2), h2.length); L.push(`Birinchi yarmida ${a}%, ikkinchi yarmida ${b}% ishda.`); if (a - b >= 20) slump = 1; }
+  if (r.dist) {
+    const by = {}; (r.dists || []).forEach(d => { by[d.ty] = (by[d.ty] || 0) + 1; });
+    const nm = { fikr: 'fikr', tel: 'telefon', tashqi: 'tashqi shovqin', charchoq: 'charchoq' };
+    L.push(`Chalg'ishlar: ${r.dist} ta${Object.keys(by).length ? ` (${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${nm[k] || k} ${v}`).join(', ')})` : ''}.`);
+    const ts = (r.dists || []).map(d => d.t).sort((a, b) => a - b); let best = 0, at = 0;
+    for (let i = 0; i < ts.length; i++) { let j = i; while (j + 1 < ts.length && ts[j + 1] - ts[i] <= 300) j++; if (j - i + 1 > best) { best = j - i + 1; at = ts[i]; } }
+    if (best >= 3) L.push(`Eng og'ir payt ${mm(at)} dan keyingi 5 daqiqa: ${best} ta chalg'ish.`);
+  }
+  if (r.leave) L.push(`Ilovadan ${r.leave} marta chiqdingiz, jami ${mm(r.away)} tashqarida.`);
+  if (r.pauses) L.push(`${r.pauses} marta pauza, jami ${mm(r.pauseSec)}.`);
+  if (r.parked) L.push(`${r.parked} ta fikr «Keyinga» qutisiga yozildi.`);
+  if (r.mode == 'sudoku') L.push(r.solved != null ? `Sudoku ${mm(r.solved)} da yechildi${r.sdkErr ? `, ${r.sdkErr} ta noto'g'ri raqam bilan` : ''}.` : 'Sudoku yechilmadi.');
+  const by = {}; (r.dists || []).forEach(d => { by[d.ty] = (by[d.ty] || 0) + 1; });
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+  let tip;
+  if (r.leave >= 2 || (r.dists || []).filter(d => d.ty == 'tel').length >= 2) tip = "Telefon eng katta xalaqit. Keyingi safar bildirishnomalarni o'chiring va telefonni yuzini pastga qo'ying, ilova ekranini yopmang.";
+  else if (r.unaware > r.aware && r.unaware >= 2) tip = "Xayol ko'pincha bilinmasdan qochyapti. Har sahifa yoki har bosqich oxirida o'zingizga «hozir nima qilyapman?» deb savol bering.";
+  else if (slump) tip = "Ikkinchi yarmida diqqat tushdi. Yarmida 1 daqiqa turib, cho'zilib oling yoki vaqtni darajaga qarab qisqartiring.";
+  else if (top && top[0] == 'fikr' && top[1] >= 3) tip = "Fikrlar ko'p chalg'itdi. Boshlashdan oldin 2 daqiqa ichingizdagi hamma ishni qog'ozga yozib, «Keyinga» qutisini to'ldiring.";
+  else if (top && top[0] == 'tashqi' && top[1] >= 2) tip = "Atrof shovqinli. Jimroq joy, quloqchin yoki eshikni yopish yordam beradi.";
+  else if (top && top[0] == 'charchoq' && top[1] >= 2) tip = "Charchoq xalaqit berdi. Bu ishni kunning tetikroq vaqtiga qo'ying va oldin suv iching.";
+  else if (ans >= 3 && r.on / ans < .6) tip = "Xayol ko'p qochdi. Ishni 5 daqiqalik kichik bosqichlarga bo'ling va har bosqich oxirida nima qilganingizni bir so'z bilan yozing.";
+  else if (r.none >= 2) tip = "Tekshiruvlarning ko'piga javob berilmadi. Telefonni ko'z oldingizda, ekrani yoqiq holda qo'ying.";
+  else if (r.goalDone == 0) tip = "Maqsad bajarilmadi. Keyingisini kichikroq va aniqroq qiling: «6 sahifa» o'rniga «3 sahifa va 1 ta xulosa».";
+  else if (r.pauses >= 3) tip = "Pauza ko'p bo'ldi. Kerakli narsalarni oldindan yoningizga qo'ying.";
+  else tip = "Yaxshi chuqur diqqat. Ertaga ham shu vaqtda boshlang, daraja oshgach vaqt uzayadi.";
+  return { L, tip };
+}
 A.deep = r => {
+  if (r.v == 3) return deep3(r);
   if (r.probes == null) return null;
   const L = [];
   L.push(`${r.probes} ta tekshiruvdan ${r.on} tasida ishda edingiz (${pct(r.on, r.probes)}%).`);
@@ -178,13 +231,56 @@ A.recall = r => {
 
 A.sudoku = r => ({ L: [r.solved ? `${Z.msS(r.sec)} da yechildi, ${r.err || 0} ta noto'g'ri raqam qo'yildi.` : 'Yechilmadi.'], tip: r.err > 3 ? "Taxmin qilib yozmang: avval faqat bitta raqam sig'adigan kataklarni toping." : "Har qator, ustun va 3×3 katakda yetishmagan raqamni qidiring, eng to'la joydan boshlang." });
 
-A.look = r => r.ok == null ? null : ({ L: [`${r.n} ta detal yozdingiz${r.goal ? ` (maqsad ${r.goal})` : ''}, ${r.ok} tasi to'g'ri chiqdi${r.photo ? ' (surat bilan tekshirildi)' : ''}.`, r.kinds ? `Aniq detallar (rang, son, joy): ${r.kinds} ta.` : ''].filter(Boolean),
+
+const CATN = { rang: 'rang', son: 'son', joy: 'joylashuv', shakl: "shakl va o'lcham", material: 'material', yozuv: 'yozuv', holat: 'holat va izlar' };
+function look3(r) {
+  const L = [], judged = r.ok + r.wrong;
+  L.push(`${r.n} ta detal yozdingiz, ${r.ok} tasi to'g'ri (maqsad ${r.goal})${r.photo ? ', surat bilan tekshirildi' : ''}.`);
+  if (judged) L.push(`Aniqlik ${pct(r.ok, judged)}%: ${r.wrong} ta detal noto'g'ri chiqdi${r.wrongL && r.wrongL.length ? `, masalan «${r.wrongL[0]}»` : ''}.`);
+  if (r.unk) L.push(`${r.unk} tasini tekshirib bo'lmadi.`);
+  if (r.dup) L.push(`${r.dup} ta detal takror yozilgan, ular hisobga olinmadi.`);
+  const cats = r.cats || {}, have = Object.keys(CATN).filter(k => cats[k]), miss = Object.keys(CATN).filter(k => !cats[k]);
+  L.push(have.length ? `Qamrov: ${have.map(k => `${CATN[k]} ${cats[k]}`).join(', ')}.` : "Detallarda rang, son yoki joy kabi aniq belgilar yo'q.");
+  if (r.missed) L.push(`${r.missed} ta ko'zga tashlanadigan narsa yozilmay qoldi.`);
+  if (r.delay) L.push(`Yozishdan oldin ${r.delay} soniya hisob bilan chalg'idingiz${r.s7 ? ` (${r.s7.ok} / ${r.s7.tries} to'g'ri)` : ''}.`);
+  let tip;
+  if (r.wrong >= Math.max(2, judged * .25)) tip = "Noto'g'ri detallar ko'p. Faqat aniq ko'rganingizni yozing, taxmin qilsangiz, uni yozmang.";
+  else if (r.ok < r.goal * .6) tip = "Detallar kam. Har bo'lakka qaraganda ichingizda 3-4 ta narsani nomlang: «qizil, ikkita, chapda».";
+  else if (r.missed >= 3) tip = "Katta narsalar ham tushib qoldi. Avval umumiy ko'rinishni, keyin mayda detallarni yig'ing.";
+  else if (miss.includes('rang') || miss.includes('son')) tip = `Detallarga ${miss.includes('rang') ? 'rang' : 'son'} qo'shing: «kitob» emas, «2 ta qizil kitob».`;
+  else if (miss.length >= 4) tip = `Hali ${miss.slice(0, 3).map(k => CATN[k]).join(', ')} kabi tomonlarga qaramadingiz. Keyingi safar shularni ham qidiring.`;
+  else if (r.dup) tip = 'Takror yozmang. Har qatorda yangi narsa yoki yangi tomon bo\'lsin.';
+  else tip = 'Yaxshi kuzatish. Keyingi safar notanishroq joy tanlang.';
+  return { L, tip };
+}
+A.look = r => r.v == 3 ? look3(r) : r.ok == null ? null : ({ L: [`${r.n} ta detal yozdingiz${r.goal ? ` (maqsad ${r.goal})` : ''}, ${r.ok} tasi to'g'ri chiqdi${r.photo ? ' (surat bilan tekshirildi)' : ''}.`, r.kinds ? `Aniq detallar (rang, son, joy): ${r.kinds} ta.` : ''].filter(Boolean),
   tip: r.goal && r.n < r.goal * .6 ? "Detallar kam yig'ildi. Qarayotganda joyni 4 bo'lakka bo'ling va har bo'lakdan 3-4 ta detal ichingizda ayting." : r.kinds != null && r.kinds < r.n / 3 ? "Detallarni aniqroq yozing: 'kitob' emas, 'chapda turgan qizil muqovali 2 ta kitob'." : r.ok < r.n * .7 ? "Bir nechtasi noto'g'ri. Faqat ko'rganingizni yozing, taxmin qilmang." : "Yaxshi. Keyingi safar boshqa, notanishroq joy tanlang." });
 
 /* ---------- xarakter yo'li ---------- */
 const sec1 = ms => dec(ms / 1000);
 const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+function pause2(r) {
+  const it = r.items || [], n = r.n || it.length;
+  const L = [`O'qish vaqtidan keyingi o'rtacha to'xtash ${sec1(Math.max(0, r.avgPause))} soniya. ${r.ok} / ${n} javob 1,5-5 soniya oralig'ida boshlandi${r.mic ? ', boshlanishi ovozdan aniqlandi' : ''}.`];
+  if (r.fast) L.push(`${r.fast} marta o'qib bo'lmasdan yoki darhol gapira boshladingiz.`);
+  if (r.slow) L.push(`${r.slow} marta 5 soniyadan uzoq o'yladingiz.`);
+  if (r.fu) L.push(`Qayta savollarda ${r.fuOk} / ${r.fu} marta o'ylab javob berdingiz.`);
+  L.push(`Tuzilish: asosiy fikr ${r.stM} / ${n}, sabab ${r.stR} / ${n}, misol ${r.stE} / ${n}.`);
+  L.push(`Javob o'rtacha ${sec1(r.avgLen)} soniya${r.short ? `, ${r.short} tasi 4 soniyadan qisqa` : ''}${r.mic && r.hes ? `. Javob ichida ${r.hes} marta 1,5 soniyadan uzun to'xtab qoldingiz` : ''}.`);
+  const base = it.filter(x => !x.fu), fuI = it.filter(x => x.fu), fastFu = fuI.filter(x => x.pause < 1500).length;
+  let tip;
+  if (fastFu >= 2 && fastFu > base.filter(x => x.pause < 1500).length / 2) tip = "Qayta savolda shoshilyapsiz. Bosim kelganda ham bir marta nafas oling, keyin javob bering.";
+  else if (r.fast >= r.slow && r.fast >= 2) tip = "Savolni o'qib bo'lgach, bir marta sekin nafas oling. Nafas chiqqanda gapiring.";
+  else if (r.slow >= 2) tip = "Uzoq o'ylayapsiz. To'liq javobni tuzishga urinmang: avval asosiy fikrni ayting, sababni gapira turib qo'shasiz.";
+  else if (r.stE < n / 2) tip = "Javoblarda misol kam. Har javobga bitta aniq holat qo'shing: «masalan, o'tgan hafta...».";
+  else if (r.stR < n / 2) tip = "Sabab yetishmayapti. Asosiy fikrdan keyin «chunki...» deb davom eting.";
+  else if (r.short > n / 2) tip = "Javoblar juda qisqa. Fikr, sabab va misol bilan 10-20 soniya gapiring.";
+  else if (r.hes >= 3) tip = "Javob ichida ko'p to'xtab qolyapsiz. Avval 3 qismni (fikr, sabab, misol) ichingizda tartiblab oling.";
+  else tip = "Yaxshi: o'ylab va tuzilishli javob beryapsiz. Endi buni haqiqiy suhbatda sinab ko'ring.";
+  return { L, tip };
+}
 A.pause = r => {
+  if (r.v == 2) return pause2(r);
   const L = [`O'rtacha to'xtash ${sec1(r.avgPause)} soniya. ${r.ok} / ${r.n} javob 2-6 soniya oralig'ida boshlandi.`];
   if (r.fast) L.push(`${r.fast} marta 2 soniyadan oldin gapira boshladingiz.`);
   if (r.slow) L.push(`${r.slow} marta 6 soniyadan uzoq o'yladingiz.`);
@@ -266,8 +362,8 @@ Z.score = r => {
   const q = (a, b) => b ? Math.max(0, Math.min(1, a / b)) : null;
   switch (r.k) {
     case 'breath': return r.cycles != null ? (r.cycles + (r.miss || 0) ? q(r.cycles, r.cycles + r.miss) : null) : null;
-    case 'deep': return r.probes ? q(r.on, r.probes) : null;
-    case 'look': case 'people': return r.goal ? q(r.ok, r.goal) : null;
+    case 'deep': return r.v == 3 ? (r.p != null ? r.p : Z.deepScore ? Z.deepScore(r) : null) : r.probes ? q(r.on, r.probes) : null;
+    case 'look': case 'people': return r.v == 3 ? (r.p != null ? r.p : Z.lookScore ? Z.lookScore(r) : null) : r.goal ? q(r.ok, r.goal) : null;
     case 'room': return r.total ? q(r.ok, r.total) : r.goal ? q(r.ok, r.goal) : null;
     case 'roomScene': return q(r.ok, r.total);
     case 'scene': case 'person': case 'faces': case 'math': return q(r.ok, r.of);
@@ -276,7 +372,8 @@ Z.score = r => {
     case 'words': case 'palace': case 'digits': case 'order': case 'recall': return q(r.ok, r.n);
     case 'digitsFaces': return r.n && r.of ? (r.d / r.n + r.f / r.of) / 2 : null;
     case 'sudoku': return r.solved ? 1 : 0;
-    case 'pause': case 'no': case 'talk': return q(r.ok, r.n);
+    case 'pause': return r.v == 2 ? (r.p != null ? r.p : Z.pauseScore ? Z.pauseScore(r) : q(r.ok, r.n)) : q(r.ok, r.n);
+    case 'no': case 'talk': return q(r.ok, r.n);
     case 'pressure': return q(r.ok, r.of);
     case 'control': return r.go && r.nogo ? .7 * (1 - r.fa / r.nogo) + .3 * (r.hits / r.go) : null;
     case 'voice': case 'nego': case 'time': return r.p != null ? r.p : null;

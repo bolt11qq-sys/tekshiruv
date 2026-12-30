@@ -45,8 +45,8 @@ const sumText = r => {
   if (!r) return '';
   switch (r.k) {
     case 'breath': return r.cycles != null ? `${r.min} daqiqa, ${r.cycles} to'g'ri aylana, ${r.dist} xato` : `${r.min} daqiqa, ${r.dist} chalg'ish`;
-    case 'deep': return r.probes != null ? `${r.min} daqiqa, ${r.probes ? `ishda ${r.on} / ${r.probes}, ` : ''}${r.dist} chalg'ish` : `${r.min} daqiqa, ${r.dist} chalg'ish`;
-    case 'look': case 'people': return `${r.ok} ta to'g'ri, ${r.n} tadan`;
+    case 'deep': return r.v == 3 ? `${Math.round(r.sec / 60)} daqiqa, ${r.probes ? `ishda ${Math.round(r.on / r.probes * 100)}%, ` : ''}${r.dist} chalg'ish${r.leave ? `, ${r.leave} marta ilovadan chiqish` : ''}` : r.probes != null ? `${r.min} daqiqa, ${r.probes ? `ishda ${r.on} / ${r.probes}, ` : ''}${r.dist} chalg'ish` : `${r.min} daqiqa, ${r.dist} chalg'ish`;
+    case 'look': case 'people': return r.v == 3 ? `${r.ok} / ${r.goal} to'g'ri detal${r.place ? `, ${r.place}` : ''}` : `${r.ok} ta to'g'ri, ${r.n} tadan`;
     case 'room': return r.hit != null ? `${r.hit} / ${r.of} tanildi, ${r.fa} xato` : `${r.ok} ta to'g'ri, ${r.n} tadan`;
     case 'roomScene': return `${r.hit} / ${r.of} tanildi, ${r.fa} xato, joy ${r.pos} / ${r.posOf}`;
     case 'scene': case 'person': case 'faces': return `${r.ok} / ${r.of} to'g'ri`;
@@ -71,7 +71,7 @@ const sumText = r => {
   return '';
 };
 Z.sumText = sumText;
-const DLV = { xPause: 'pause', xNo: 'no', xVoice: 'voice', xPressure: 'pressure', xTalk: 'talk', xControl: 'control', xNego: 'nego', scene: 'scene', roomScene: 'room', person: 'person', changed: 'changed', order: 'order', link15: 'words', palace10: 'palace', palace15: 'palace', palace20: 'palace', digits20: 'digits', faces5: 'faces', sudoku: 'sudoku', math10: 'math' };
+const DLV = { look: 'look', deep20: 'deep', xPause: 'pause', xNo: 'no', xVoice: 'voice', xPressure: 'pressure', xTalk: 'talk', xControl: 'control', xNego: 'nego', scene: 'scene', roomScene: 'room', person: 'person', changed: 'changed', order: 'order', link15: 'words', palace10: 'palace', palace15: 'palace', palace20: 'palace', digits20: 'digits', faces5: 'faces', sudoku: 'sudoku', math10: 'math' };
 const drillSub = id => {
   const D = Z.DRILLS[id] || {};
   if (!Z.LEVELS) return D.s || '';
@@ -83,8 +83,8 @@ Z.drillSub = drillSub;
 const mainNum = r => {
   switch (r.k) {
     case 'breath': return r.cycles != null ? [r.cycles, `to'g'ri aylana, ${r.dist} xato`, 0, 'tap'] : [r.dist, "chalg'ish", 'low'];
-    case 'deep': return [r.dist, "chalg'ish", 'low'];
-    case 'look': case 'people': return [r.ok, `ta to'g'ri, ${r.n} tadan`];
+    case 'deep': return r.v == 3 ? [Math.round((Z.score(r) || 0) * 100), `% diqqat bali, ${Math.round(r.sec / 60)} daqiqa`, 0, 'pct'] : [r.dist, "chalg'ish", 'low'];
+    case 'look': case 'people': return r.v == 3 ? [r.ok, `/ ${r.goal} to'g'ri detal`, 0, 'v3'] : [r.ok, `ta to'g'ri, ${r.n} tadan`];
     case 'room': return r.hit != null ? [r.hit, `/ ${r.of} tanildi`, 0, 'rec'] : [r.ok, `ta to'g'ri, ${r.n} tadan`];
     case 'roomScene': return [Math.round(Z.score(r) * 100), `% to'g'ri, ${r.n} narsa`, 0, 'pct'];
     case 'scene': case 'person': case 'faces': return [r.ok, `/ ${r.of} to'g'ri`];
@@ -230,7 +230,7 @@ function recallRun(P, ctx) {
   const h = stageOf(p), ago = agoTxt(h);
   P.title(p.label, `${ago}dan keyingi eslash`);
   const fin = ok => { const o = linkPend(p, ok); Z.chime(); show('result', { id: 'recall', ctx, r: { k: 'recall', ok, n: p.items.length, kind: p.kind, h, first: o.first, lvs: o.lvs, next: S().pend.some(x => x.id == p.id) ? S().pend.find(x => x.id == p.id).due : null } }, 'push'); };
-  if (p.kind == 'palace') Z.recallPalace(P, p.loci, p.items, `${ago} oldingi saroyingiz`, fin);
+  if (p.kind == 'palace') Z.recallPalace(P, p.loci, p.items, `${ago} oldingi saroyingiz`, fin, { off: p.off || 0 });
   else if (p.kind == 'digits') Z.recallDigits(P, p.items, `${ago} oldin yodlagan son`, fin);
   else if (p.kind == 'faces') { P.set(`<div class="art-slot">${Z.img('i-yuz', '')}</div><p class="sub center">${ago} oldin tanishgan ${p.items.length} kishi. Har birining ismini eslang.</p><button class="cta" id="go" style="margin-top:18px">${svg('play')}Boshlash</button>`, el => $('#go', el).onclick = () => Z.quizFaces(P, p.items, ok => fin(ok))); }
   else Z.recallWords(P, p.items, `${ago} oldin yodlagan so'zlaringiz`, fin);
@@ -274,7 +274,7 @@ SCR.result = (el, { id, ctx, r }) => {
     <div class="bignum"><b class="disp num" id="bn">${typeof num == 'number' ? 0 : esc(num)}</b><span>${esc(lab)}</span></div>
     ${cmp ? `<p class="sub center">${esc(cmp)}</p>` : ''}
     ${ctx.mode == 'daily' || ctx.today ? `<div class="okline">${svg('check', 3, 18)}Bugungi mashq belgilandi</div>` : ''}
-    ${lvs}${anCard(r)}
+    ${lvs}${Z.deepStrip ? Z.deepStrip(r) : ''}${anCard(r)}
     <button class="cta" id="ok" style="margin-top:22px">Tayyor</button></div>`;
   if (typeof num == 'number') Z.countUp($('#bn', el), num, 900);
   setTimeout(() => { if (good) { Z.confetti($('.art-big', el), 46); Z.chime(); } }, 350);
@@ -356,7 +356,7 @@ const xCard = () => {
   return `<div class="xcard" style="--xp:${n / 4}"><div class="row sp"><div><div class="kick">Xarakter yo'li, ${wk}-hafta</div><h2 class="disp">${esc(F.t)}</h2></div><div class="xring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="r0"/><circle cx="22" cy="22" r="18" class="r1"/></svg><b class="num">${n}/4</b></div></div>
   <button class="xrow ${x.f ? 'done' : ''}" data-xs="${F.id}"><div class="dico">${Z.img(F.img, svg(F.ic, 2))}</div><div class="xt"><b>${x.f ? 'Mashq bajarildi' : 'Haftaning mashqi'}</b><span>${esc(F.id == 'xTime' ? planTxt(ps) : drillSub(F.id))}</span></div><i class="xgo">${x.f ? svg('check', 3, 16) : svg('play', 2.4, 16)}</i></button>
   <button class="xrow ${x.l ? 'done' : ''}" data-xl><div class="xbox">${x.l ? svg('check', 3, 16) : ''}</div><div class="xt"><b>Hayotda</b><span>${esc(F.life)}</span></div></button>
-  <button class="xrow ${br.done ? 'done' : ''}" data-xb><div class="dico">${Z.img('i-yulduz', svg('spark', 2))}</div><div class="xt"><b>${br.done ? `Jasorat: qo'rquv ${br.b} → ${br.a}` : br.fail ? 'Jasorat: ertaga yana' : 'Bugungi jasorat'}</b><span>${esc(Z.BRAVE[br.lv][br.i])}</span></div></button>
+  <button class="xrow ${br.done ? 'done' : ''}" data-xb><div class="dico">${Z.img('i-yulduz', svg('spark', 2))}</div><div class="xt"><b>${br.done || br.part ? `Jasorat: qo'rquv ${br.b} → ${br.a}` : br.fail ? 'Jasorat: ertaga yana' : br.plan ? 'Jasorat rejalandi: natijani belgilang' : 'Bugungi jasorat'}</b><span>${esc(Z.braveText(br))}</span></div></button>
   <div class="xchips"><button class="chipbtn ${ps == 'done' ? 'on' : ''}" data-xt>${svg('cal', 2, 15)}${planTxt(ps)}</button><button class="chipbtn" data-xu>${svg('pause', 2, 15)}To'xta${urg ? ` (${urg})` : ''}</button><button class="chipbtn ${jr ? 'on' : ''}" data-xj>${svg('pen', 2, 15)}Kundalik</button></div></div>`;
 };
 function mountX(el) {
@@ -581,7 +581,7 @@ SCR.day = (el, k) => {
   ${(d.res || []).length ? (d.res || []).map(r => `<div class="teaser"><div class="ic">${svg((Z.DRILLS[r.d] || {}).ic || 'target', 2)}</div><div><div style="font-weight:800">${esc((Z.DRILLS[r.d] || {}).t || '')}${r.free ? ' (erkin)' : ''}</div><div class="mut">${esc(sumText(r))}</div></div></div>`).join('') : '<p class="sub">Bu kunda mashq natijasi yo\'q.</p>'}
   ${d.fact ? `<div class="card"><div class="kick">Fakt</div><p>${esc(d.fact)}</p></div>` : ''}${d.note ? `<div class="card"><div class="kick">Yozuv</div><p>${esc(d.note)}</p></div>` : ''}
   ${d.jr ? `<div class="card"><div class="kick">Kundalik</div>${JQ.filter(([k]) => d.jr[k]).map(([k, l]) => `<p><b>${l}</b> ${esc(d.jr[k])}</p>`).join('')}</div>` : ''}
-  ${d.x && d.x.br && d.x.br.done ? `<div class="card"><div class="kick">Jasorat</div><p>${esc(Z.BRAVE[d.x.br.lv][d.x.br.i])}</p><p class="mut">Qo'rquv ${d.x.br.b} → ${d.x.br.a}${d.x.br.note ? `. ${esc(d.x.br.note)}` : ''}</p></div>` : ''}
+  ${d.x && d.x.br && (d.x.br.done || d.x.br.part) ? `<div class="card"><div class="kick">Jasorat${d.x.br.part ? ', qisman' : ''}</div><p>${esc(Z.braveText(d.x.br))}</p><p class="mut">Qo'rquv ${d.x.br.b} → ${d.x.br.a}${d.x.br.happened === 0 ? ". Qo'rqqan narsa bo'lmadi" : ''}${d.x.br.note ? `. ${esc(d.x.br.note)}` : ''}</p></div>` : ''}
   ${d.plan3 ? `<div class="card"><div class="kick">Kun rejasi</div>${d.plan3.items.map(x => `<p>${x.done ? '✓' : d.plan3.rev ? '✗' : '·'} ${esc(x.t)} <span class="mut">${x.est} daq${x.act != null && d.plan3.rev ? `, haqiqatda ${x.act}` : ''}</span></p>`).join('')}</div>` : ''}`;
   $('[data-back]', el).onclick = Z.back;
 };
@@ -721,8 +721,8 @@ SCR.grow = el => {
 
 /* ---------- weekly report ---------- */
 const SK = [
-  { n: 'Diqqat', k: ['breath', 'deep'], drill: 'breath10' },
-  { n: 'Kuzatish', k: ['scene', 'look', 'roomScene', 'changed', 'room'], drill: 'scene', lv: ['scene', 'room', 'changed'] },
+  { n: 'Diqqat', k: ['breath', 'deep'], drill: 'breath10', lv: ['deep'] },
+  { n: 'Kuzatish', k: ['scene', 'look', 'roomScene', 'changed', 'room'], drill: 'scene', lv: ['look', 'scene', 'room', 'changed'] },
   { n: "So'z xotirasi", k: ['link', 'words'], drill: 'link15', lv: ['words'] },
   { n: 'Xotira saroyi', k: ['palace'], drill: 'palace10', lv: ['palace'] },
   { n: 'Raqamlar', k: ['digits', 'digitsFaces:d'], drill: 'digits20', lv: ['digits'] },
@@ -742,7 +742,7 @@ const SK = [
 ];
 /* brave acts, journal, urges and life missions over a list of day keys */
 const xStats = keys => {
-  const ds = keys.map(k => S().days[k]).filter(Boolean), br = ds.map(d => d.x && d.x.br).filter(b => b && b.done);
+  const ds = keys.map(k => S().days[k]).filter(Boolean), br = ds.map(d => d.x && d.x.br).filter(b => b && (b.done || b.part));
   const drops = br.filter(b => b.b != null && b.a != null).map(b => b.b - b.a), urges = ds.flatMap(d => (d.x && d.x.urges) || []);
   return { brave: br.length, drop: drops.length ? drops.reduce((a, b) => a + b, 0) / drops.length : null, fearB: br.length ? br.reduce((a, b) => a + (b.b || 0), 0) / br.length : null, fearA: br.length ? br.reduce((a, b) => a + (b.a || 0), 0) / br.length : null,
     jr: ds.filter(d => d.jr && (d.jr.a || d.jr.b || d.jr.c)).length, urges: urges.length, urgeOk: urges.filter(u => u.ok).length, life: ds.filter(d => d.x && d.x.l).length, focus: ds.filter(d => d.x && d.x.f).length };
@@ -808,7 +808,7 @@ SCR.settings = el => {
   el.innerHTML = `<div class="top2"><button class="icobtn" data-back aria-label="Orqaga">${svg('back', 2.4)}</button><div style="flex:1"><div class="kick">Ziyrak</div><h2 class="disp">Sozlamalar</h2></div>${Z.img('ilova-belgisi', '', 'logo')}</div>
   <div class="card"><div class="kick">Boshlanish sanasi</div><p class="mut" style="margin:4px 0 10px">Reja dushanbadan boshlanadi. Boshqa kun tanlasangiz, o'sha haftaning dushanbasi olinadi.</p><input type="date" class="inp" id="sd" value="${pr.start}"><button class="cta sm" id="sds" style="margin-top:10px">Sanani saqlash</button></div>
   ${window.Android && Android.setReminder ? `<div class="card"><div class="kick">Kunlik eslatma</div><p class="mut" style="margin:4px 0 10px">Har kuni shu vaqtda telefon mashq vaqti kelganini eslatadi.</p><div class="row" style="gap:12px"><input type="time" class="inp" id="rmt" value="${esc(pr.rem || '08:00')}" style="flex:1"><label class="sw"><input type="checkbox" id="rmo" ${pr.remOn ? 'checked' : ''}><span></span></label></div><button class="cta sm" id="rms" style="margin-top:10px">Eslatmani saqlash</button></div>` : ''}
-  <div class="card"><div class="kick">Xotira saroyi joylari</div><p class="mut" style="margin:4px 0 10px">Uyingizdagi yo'l bo'ylab joylar, tartib bilan, har biri yangi qatorda. 20 tagacha.</p><textarea class="inp" id="lc" rows="8">${esc((pr.loci || []).join('\n'))}</textarea><button class="cta sm" id="lcs" style="margin-top:10px">Joylarni saqlash</button></div>
+  <div class="card"><div class="kick">Xotira saroylari</div><p class="mut" style="margin:4px 0 10px">${Z.palaces().map(x => `${esc(x.name)}: ${x.loci.length} joy`).join(', ')}. 3 tagacha saroy, har birida 30 tagacha joy.</p><button class="cta sm" id="lcs">Saroylarni boshqarish</button></div>
   <div class="card"><div class="kick">Raqam shakllari</div><p class="mut" style="margin:4px 0 10px">0 dan 9 gacha har raqamning shakli, har biri yangi qatorda.</p><textarea class="inp" id="sh" rows="10">${esc(pr.shapes.join('\n'))}</textarea><button class="cta sm" id="shs" style="margin-top:10px">Shakllarni saqlash</button></div>
   <div class="card"><div class="kick">Saqlash</div><p class="mut" style="margin:4px 0 10px" id="md">${Z.mode == 'account' ? 'Natijalar Claude hisobingizda saqlanadi va boshqa qurilmada ham ochiladi. Ularni faqat siz ko\'rasiz.' : 'Natijalar hozircha faqat shu qurilmada saqlanmoqda.'}</p>
   <div class="col"><button class="cta ghost sm" id="cp">${svg('copy', 2.2)}Nusxa olish</button><button class="cta ghost sm" id="rs">Nusxadan tiklash</button><button class="cta rose sm" id="wp">Hammasini o'chirish</button></div></div>`;
@@ -817,7 +817,7 @@ SCR.settings = el => {
   if (rms) rms.onclick = () => { const v = $('#rmt', el).value || '08:00', on = $('#rmo', el).checked, [h, m] = v.split(':').map(Number); pr.rem = v; pr.remOn = on ? 1 : 0; Z.save('profile');
     try { if (on) { Android.setReminder(h, m); Z.toast(`Har kuni ${v} da eslatiladi`); } else { Android.cancelReminder(); Z.toast("Eslatma o'chirildi"); } } catch (e) { Z.toast("Eslatmani o'rnatib bo'lmadi"); } };
   $('#sds', el).onclick = () => { const v = $('#sd', el).value; if (!v) return; const mon = addDays(v, -dowOf(v)); pr.start = mon; Z.save('profile'); $('#sd', el).value = mon; Z.toast(`Boshlanish: ${nice(mon)}, dushanba`); };
-  $('#lcs', el).onclick = () => { pr.loci = $('#lc', el).value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 20); Z.save('profile'); Z.toast(`${pr.loci.length} ta joy saqlandi`); };
+  $('#lcs', el).onclick = () => Z.palaceSheet(() => SCR.settings(el));
   $('#shs', el).onclick = () => { const v = $('#sh', el).value.split('\n').map(s => s.trim()).filter(Boolean); if (v.length != 10) return Z.toast('Aniq 10 ta qator kerak'); pr.shapes = v; Z.save('profile'); Z.toast('Shakllar saqlandi'); };
   $('#cp', el).onclick = async () => { const txt = JSON.stringify(S()); try { await navigator.clipboard.writeText(txt); Z.toast('Nusxa olindi. Uni xavfsiz joyga saqlang.'); } catch (e) { Z.sheet(`<h2 class="disp">Nusxa</h2><p class="sub" style="margin:6px 0 10px">Matnni belgilab, nusxa oling.</p><textarea class="inp" rows="8" readonly>${esc(txt)}</textarea>`); } };
   $('#rs', el).onclick = () => Z.sheet(`<h2 class="disp">Nusxadan tiklash</h2><p class="sub" style="margin:6px 0 10px">Oldin olingan nusxani shu yerga qo'ying. Hozirgi ma'lumotlar almashadi.</p><textarea class="inp" id="rt" rows="6"></textarea><button class="cta" id="rg" style="margin-top:12px">Tiklash</button>`, s => {

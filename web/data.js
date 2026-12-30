@@ -52,7 +52,7 @@ Z.DRILLS = {
   breathDescribe: { t: 'Nafas sanash', s: '10 + 5 daqiqa', ic: 'wind' },
   breath10: { t: 'Nafas sanash', s: '10 daqiqa', ic: 'wind' },
   breath15: { t: 'Nafas sanash', s: '15 daqiqa', ic: 'wind' },
-  look: { t: 'Joyni kuzatish', s: '2 daqiqa + 15 detal', ic: 'eye' },
+  look: { t: 'Joyni kuzatish', s: 'qarash va detal yozish', ic: 'eye' },
   scene: { t: 'Rasm kuzatuvi', s: '45 soniya, 8 savol', ic: 'image' },
   sceneTest: { t: 'Rasm kuzatuvi', s: '30 soniya, 10 savol', ic: 'image' },
   link15: { t: "So'z zanjiri", s: "15 so'z, 1 soatdan keyin", ic: 'link' },
@@ -64,7 +64,7 @@ Z.DRILLS = {
   people: { t: 'Odamni kuzatish', s: '2 daqiqa + 10 detal', ic: 'user' },
   person: { t: 'Odam rasmi', s: '20 soniya, 8 savol', ic: 'user' },
   changed: { t: "Nima o'zgardi?", s: '3 ta o\'zgarish, 1 daqiqa', ic: 'swap' },
-  deep20: { t: 'Chuqur diqqat', s: '20 daqiqa', ic: 'target' },
+  deep20: { t: 'Chuqur diqqat', s: '10-50 daqiqa bitta ish', ic: 'target' },
   deep25: { t: 'Chuqur diqqat', s: '25 daqiqa', ic: 'target' },
   digitsFaces: { t: 'Raqam va yuzlar', s: "20 xona + 5 ism", ic: 'hash' },
   digits20: { t: 'Raqam xotirasi', s: '20 xona', ic: 'hash' },
@@ -115,6 +115,9 @@ Z.NAMES = ("Aziz Bekzod Dilshod Farrux Jasur Kamol Laziz Mirzo Nodir Olim Rustam
   "Aziza Barno Dilnoza Feruza Gulnora Hilola Iroda Kamola Lola Madina Nigora Ozoda Sevara Shahlo Umida Yulduz Zarina Malika Nodira Gavhar Mohira Sitora Munisa Rayhona").split(' ');
 
 Z.LOCI = ['Kirish eshigi', 'Poyabzal javoni', 'Ko\'zgu', 'Kiyim ilgich', 'Oshxona eshigi', 'Muzlatgich', 'Gaz plita', 'Oshxona stoli', 'Deraza tokchasi', 'Divan',
-  'Televizor', 'Gilam', 'Kitob javoni', 'Yotoq eshigi', 'Karavot', 'Shkaf', 'Yozuv stoli', 'Hammom eshigi', 'Rakovina', 'Balkon'];
+  'Televizor', 'Gilam', 'Kitob javoni', 'Yotoq eshigi', 'Karavot', 'Shkaf', 'Yozuv stoli', 'Hammom eshigi', 'Rakovina', 'Balkon',
+  'Balkon panjarasi', 'Gul tuvagi', 'Zinapoya', 'Pochta qutisi', 'Hovli darvozasi', 'Mashina joyi', 'Ko\'cha chirog\'i', 'Bekat', 'Do\'kon eshigi', 'Daraxt'];
+
+Z.LOCI_B = ['Bino kirishi', 'Qorovul joyi', 'Zinapoya', 'Lift', 'Koridor', 'Xona eshigi', 'Ilgich', 'Mening stolim', 'Kompyuter', 'Deraza', 'Doska', 'Javon', 'Choy burchagi', 'Majlis xonasi', 'Printer', 'Oshxona', 'Kassa', 'Hovli', 'Avtoturargoh', 'Darvoza'];
 
 Z.SHAPES = ['tuxum (0)', 'qalam (1)', 'oqqush (2)', "tuya o'rkachi (3)", 'yelkan (4)', "ilmoq (5)", 'filning xartumi (6)', "bumerang (7)", 'qor odam (8)', 'pufak va ip (9)'];

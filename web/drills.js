@@ -150,12 +150,7 @@ R.breathDescribe = (P, c) => {
       then: r2 => P.finish(lvDone({ ...r1, k: 'breath', describe: r2.sec }, null, Z.score(r1))) });
   }));
 };
-function deepOpts(min, then) {
-  return { min, kind: 'deep', dist: true, probes: true, then, sudoku: true, orb: 'hon', grad: 'rgH', runText: 'Faqat shu ish', distHint: "belgi qo'ying va ishga qayting",
-    hint: "Telefonni bildirishnomasiz qo'ying va bitta qiyin ish tanlang: og'ir matn yoki qiyin Sudoku. Chalg'isangiz, tugmani bosib qayting. Har 2-4 daqiqada ilova ohista so'raydi: xayolingiz ishdamidi?" };
-}
-R.deep20 = (P, c) => { P.title(c.kick || 'Chuqur diqqat', '20 daqiqa bitta ish'); timerDrill(P, deepOpts(20, fin0(P))); };
-R.deep25 = (P, c) => { P.title(c.kick || '6-hafta sinovi', '25 daqiqa uzluksiz'); timerDrill(P, deepOpts(25, fin0(P))); };
+/* deep focus: see diqqat.js */
 R.baseBreath = (P, c) => { P.title(c.kick, 'Diqqat, 10 daqiqa'); timerDrill(P, breathOpts(10, fin0(P))); };
 
 /* ---------- observe a real place or a silent video, checked line by line ---------- */
@@ -218,9 +213,7 @@ function observeReal(P, o) {
     });
   }
 }
-R.look = (P, c) => { P.title(c.kick || '2-hafta, kuzatish', 'Joyni kuzatish'); observeReal(P, { kind: 'look', ic: 'eye', img: 'i-kuzatish', sec: 120, goal: 15, photo: true, alt: 'scene', altText: 'Bugun ilova ichidagi rasm bilan',
-  intro: "Bitta buyum yoki joy tanlang: stol, javon, deraza tashqarisi. Har kuni boshqa joy bo'lsin. 2 daqiqa diqqat bilan qarang.", goText: '2 daqiqa qarashni boshlash',
-  lookText: "Qarang: ranglar, sonlar, joylashuv, mayda izlar.", writeText: "Ko'rgan detallaringizni yozing. Maqsad 15 ta. Rang, son va joyni qo'shing.", checkTitle: 'Endi qarab tekshiring', checkText: "Joyga qaytib qarang. Noto'g'ri chiqqan detallarni bosing." }); };
+/* look: see kuzat.js */
 R.people = (P, c) => { P.title(c.kick || '5-hafta, odamlar', 'Odamni kuzatish'); observeReal(P, { kind: 'people', ic: 'user', img: 'i-odam', sec: 120, goal: 10, alt: 'person', altText: 'Bugun ilova ichidagi rasm bilan',
   intro: "Intervyu videosi yoki kino sahnasini oching va ovozini o'chiring. 2 daqiqa odamni kuzating: kiyim, qo'llar, poyabzal, o'tirishi, atrofidagi narsalar.", goText: '2 daqiqa kuzatishni boshlash',
   lookText: "Faqat ko'ring, hali taxmin qilmang.", writeText: "Ko'rgan 10 ta detalni yozing. Faqat ko'rganingizni, taxminsiz.", checkTitle: "Videoni qayta ko'ring", checkText: "Videoni qayta ko'ring. Taxmin bo'lib chiqqan yoki noto'g'ri detallarni bosing." }); };
@@ -463,59 +456,7 @@ R.baseWords = (P, c) => {
     then: () => Z.recallWords(P, items, 'Endi yozing', (ok, det) => P.finish(lvDone({ k: 'words', n: 20, ok, items, ...det }, null, ok / 20))) });
 };
 
-/* ---------- memory palace ---------- */
-function palace(P, c, fixedN, test) {
-  const S = Z.S(), L = !test && adapt(c) ? lvl('palace', c) : lvl('palace', c, { n: fixedN, label: '', force: 1 });
-  const n = L.step.n;
-  P.title(c.kick || (test ? '4-hafta sinovi' : 'Xotira saroyi'), test ? "Xarid ro'yxati" : `Xotira saroyi: ${n} joy`);
-  const need = () => (S.profile.loci || []).filter(Boolean).length < n;
-  if (need()) return setup();
-  start();
-  function setup() {
-    P.busy = () => false;
-    const have = (S.profile.loci || []).filter(Boolean), sug = Z.LOCI.filter(l => !have.includes(l));
-    const list = [...have, ...sug].slice(0, Math.max(n, have.length));
-    P.set(`<div class="art-slot">${Z.img('i-saroy', `<div class="bigic">${svg('home', 1.6)}</div>`)}</div><h2 class="disp center">Saroyingizni quring</h2><p class="sub center" style="margin:6px 0 14px">Uyingizda eshikdan boshlab yuradigan yo'lingizdagi ${n} ta aniq joyni tartib bilan yozing. Ilova taklif qilgan joylarni o'zingiznikiga almashtiring.</p>
-    <div class="loci">${list.map((l, i) => `<label><span>${i + 1}</span><input value="${esc(l)}" data-i="${i}"></label>`).join('')}</div><button class="cta" id="ok">Saroyni saqlash</button>`, el => {
-      $('#ok', el).onclick = () => { S.profile.loci = $$('input', el).map(x => x.value.trim()).filter(Boolean).slice(0, 20); Z.save('profile'); if (need()) return Z.toast(`Kamida ${n} ta joy kerak`); start(); };
-    });
-  }
-  function start() {
-    const loci = S.profile.loci.slice(0, n), items = Z.sample(test ? Z.GROCERY : Z.WORDS, n);
-    P.busy = () => false;
-    P.set(`<div class="art-slot">${Z.img(test ? 'i-xarid' : 'i-saroy', `<div class="bigic">${svg('home', 1.6)}</div>`)}</div>${badge(L)}<p class="sub center">${test ? "20 ta xarid ro'yxati. Har narsani saroyingizdagi joyga g'alati holatda joylang. Darhol va 24 soatdan keyin yozasiz." : `Har bir narsani saroyingizdagi joyga g'alati, kulgili holatda tasavvur qiling. Keyin yo'l bo'ylab "yurib" eslaysiz.`}</p><button class="cta" id="go" style="margin-top:18px">${svg('play')}Joylashni boshlash</button>`, el => $('#go', el).onclick = () => study(loci, items));
-  }
-  function study(loci, items) {
-    const t0 = now(); P.busy = () => true;
-    P.set(`<div class="drain"><span class="fill" id="dr" style="transform:scaleX(0)"></span><span>Joylang</span><b class="num" id="cl">0:00</b></div>
-    <div class="path">${loci.map((l, i) => `<div class="stop" style="animation-delay:${i * 50}ms"><i>${i + 1}</i><span class="lo">${esc(l)}</span><b>${esc(items[i])}</b></div>`).join('')}</div><button class="cta lil" id="ok">Yodladim</button>`, el => {
-      const t = P.every(() => { $('#cl', el).textContent = Z.msS((now() - t0) / 1000); }, 500);
-      $('#ok', el).onclick = () => { P.clear(t); const studySec = Math.round((now() - t0) / 1000); Z.recallPalace(P, loci, items, "Yo'l bo'ylab yuring", (ok, det) => {
-        const st = test ? [24] : stagesFor(c);
-        const id = st.length ? Z.addPend({ kind: 'palace', items, loci, label: test ? "4-hafta sinovi: 24 soatdan keyin" : `Xotira saroyi: ${n} joy`, stages: st, src: c }) : undefined;
-        const r = { k: 'palace', n, ok, items, loci, ...det, studySec, test: test ? 1 : undefined, pend: id };
-        P.finish(lvDone(r, test ? null : L, ok / n));
-      }); };
-    });
-  }
-}
-Z.recallPalace = (P, loci, items, title, then) => {
-  P.busy = () => true;
-  P.set(`<h2 class="disp">${title}</h2><p class="sub" style="margin:6px 0 12px">Har joyda nima turganini yozing.</p>
-  <div class="loci rec">${loci.map((l, i) => `<label><span>${i + 1}</span><em>${esc(l)}</em><input data-i="${i}" autocapitalize="none" autocomplete="off" spellcheck="false"></label>`).join('')}</div><button class="cta lil" id="ok">Tekshirish</button>`, el => {
-    $('#ok', el).onclick = () => {
-      const vals = $$('input', el).map(x => Z.norm(x.value)), N = items.map(Z.norm); let ok = 0, shift = 0; const hit = [];
-      $$('label', el).forEach((lb, i) => { const r = vals[i] && vals[i] == N[i]; hit.push(r ? 1 : 0); if (r) ok++; else if (vals[i] && (vals[i] == N[i - 1] || vals[i] == N[i + 1])) shift++; lb.classList.add(r ? 'hitt' : 'miss'); if (!r) lb.insertAdjacentHTML('beforeend', `<small>${esc(items[i])}</small>`); });
-      $('#ok', el).outerHTML = `<p class="sub center" style="margin:10px 0">${ok} / ${items.length} to'g'ri.</p><button class="cta" id="fin">Davom etish</button>`;
-      if (ok >= items.length * .75) Z.confetti($('.loci', el));
-      $('#fin', el).onclick = () => then(ok, { hit, shift });
-    };
-  });
-};
-R.palace10 = (P, c) => palace(P, c, 10);
-R.palace15 = (P, c) => palace(P, c, 15);
-R.palace20 = (P, c) => palace(P, c, 20);
-R.palaceTest = (P, c) => palace(P, c, 20, true);
+/* memory palace: see saroy.js */
 
 /* ---------- digits ---------- */
 function keypad(onKey) {

@@ -1,0 +1,108 @@
+/* Ziyrak: reja mazmuni (1-8 hafta) va so'z banklari */
+window.Z = window.Z || {};
+
+Z.TOPICS = [
+  { t: 'Fan', d: "Fizika, kimyo, biologiya yoki koinot haqida bitta maqola." },
+  { t: 'Tarix', d: "Bitta voqea, shaxs yoki davr haqida o'qing." },
+  { t: 'Geografiya', d: "Bitta mamlakat, daryo, tog' yoki shahar haqida." },
+  { t: 'Psixologiya', d: "Odamlar qanday o'ylashi va qaror qilishi haqida." },
+  { t: "San'at va adabiyot", d: "Bitta asar, rassom yoki yozuvchi haqida." },
+  { t: 'Texnika', d: "Bitta ixtiro yoki qurilma qanday ishlashi haqida." },
+  { t: 'Takrorlash', d: "Hafta davomida o'qiganlaringizdan 3 ta faktni o'z so'zingiz bilan yozing." }
+];
+
+/* drills: kunlik mashq qaysi o'yin bilan o'tadi. dow 0 = dushanba */
+Z.WEEKS = [
+  null,
+  { n: 1, title: 'Diqqat', stage: 1, col: '#3DE8C3',
+    daily: "10 daqiqa nafasni 1 dan 10 gacha sanang, chalg'isangiz 1 dan boshlang. So'ng 5 daqiqa bitta buyumga qarab, uni ichingizda batafsil tasvirlang.",
+    test: "15 daqiqa nafas sanash, chalg'ishlar soni yoziladi.", sign: "Chalg'ishlar soni 1-kundagidan kam.",
+    drill: () => 'breathDescribe', testDrill: 'breath15', short: 'Nafas sanash va buyumni tasvirlash' },
+  { n: 2, title: 'Kuzatish: narsalar', stage: 1, col: '#6CC7FF',
+    daily: "Bitta buyum yoki joyga 2 daqiqa qarang. Keyin qaramasdan 15 ta detal yozing va solishtiring. Har kuni boshqa joy tanlang.",
+    test: "Notanish rasmni 30 soniya ko'rasiz, keyin u haqida 10 ta savolga javob berasiz.", sign: "15 detaldan ko'prog'i to'g'ri, rang va son kabi aniq detallar ko'payadi.",
+    drill: () => 'look', alt: 'scene', testDrill: 'sceneTest', short: "2 daqiqa qarab, 15 detal yozish" },
+  { n: 3, title: "Xotira: bog'lash", stage: 1, col: '#B9A2FF',
+    daily: "15 ta tasodifiy so'zni bitta g'alati, kulgili hikoyaga bog'lab yodlang. 1 soatdan keyin yodingizdan yozasiz.",
+    test: "20 ta so'z, 3 daqiqa yodlash. Darhol va ertasi kuni ham tekshiriladi.", sign: "Ertasi kuni ham 15 tadan ko'pini eslaysiz.",
+    drill: () => 'link15', testDrill: 'words20', short: "15 so'zni hikoyaga bog'lash" },
+  { n: 4, title: 'Xotira saroyi', stage: 1, col: '#B9A2FF',
+    daily: "Uyingizdagi yo'lda 10 ta aniq joy tanlang. Har kuni shu joylarga yangi narsalarni tasavvurda qo'yib, keyin yo'l bo'ylab \"yurib\" eslang. Hafta oxiriga 20 joygacha kengaytiring.",
+    test: "20 ta xarid ro'yxatini saroyga joylaysiz: darhol va 24 soatdan keyin yozasiz.", sign: "Tartibni ham, teskari tartibni ham ayta olasiz.",
+    drill: d => d >= 4 ? 'palace20' : d >= 2 ? 'palace15' : 'palace10', testDrill: 'palaceTest', short: 'Uydagi 10-20 joyga narsa joylash' },
+  { n: 5, title: 'Kuzatish: odamlar', stage: 1, col: '#6CC7FF',
+    daily: "Intervyu yoki kino sahnasini ovozsiz 2 daqiqa ko'ring. Kiyim, qo'llar, poyabzal, o'tirish holati va atrofdan 10 ta detal yozing. Faqat ko'rganingizni yozing, taxmin qilmang.",
+    test: "\"Nima o'zgardi?\" o'yini: rasmda 3 ta narsa o'zgaradi, siz 1 daqiqada topasiz.", sign: "3 ta o'zgarishning hammasini 1 daqiqada topasiz.",
+    drill: () => 'people', alt: 'person', testDrill: 'changed', short: "Ovozsiz sahnadan 10 detal" },
+  { n: 6, title: 'Chuqur diqqat', stage: 1, col: '#3DE8C3',
+    daily: "Telefonni chetga qo'ying va 20 daqiqa bitta qiyin ish ustida ishlang: qiyin Sudoku yoki og'ir matn. Har chalg'iganingizda tugmani bosib, ishga qayting.",
+    test: "25 daqiqa uzluksiz ish, chalg'ishlar soni yoziladi.", sign: "Chalg'ishlar kamayadi, 25 daqiqa qiyin tuyulmaydi.",
+    drill: () => 'deep20', testDrill: 'deep25', short: '20 daqiqa bitta qiyin ish' },
+  { n: 7, title: 'Raqamlar va yuzlar', stage: 1, col: '#FFC447',
+    daily: "Har raqamga shakl bering (1 qalam, 2 oqqush, 8 qor odam). Shu shakllar bilan 20 xonali sonni yodlang. Keyin 5 ta notanish odamning ismi va yuzini eslab qoling.",
+    test: "30 xonali son, 5 daqiqa yodlash.", sign: "30 xonaning 25 tasidan ko'pi to'g'ri.",
+    drill: () => 'digitsFaces', testDrill: 'digits30', short: "20 xonali son va 5 ta ism" },
+  { n: 8, title: '1-bosqich yakuni', stage: 1, col: '#FF6F8E',
+    daily: "Almashtirib boring: bir kun kuzatish, bir kun xotira saroyi, bir kun chuqur diqqat.",
+    test: "Boshlang'ich o'lchovni qaytadan qilasiz va 4-yanvardagi bilan solishtirasiz.", sign: "So'z, xona va diqqat o'lchovlarida aniq yaxshilanish.",
+    drill: d => ['scene', 'palace20', 'deep20'][d % 3], testDrill: 'base8', short: "Almashtirib mashq, qayta o'lchov" }
+];
+
+Z.DRILLS = {
+  breathDescribe: { t: 'Nafas sanash', s: '10 + 5 daqiqa', ic: 'wind' },
+  breath10: { t: 'Nafas sanash', s: '10 daqiqa', ic: 'wind' },
+  breath15: { t: 'Nafas sanash', s: '15 daqiqa', ic: 'wind' },
+  look: { t: 'Joyni kuzatish', s: '2 daqiqa + 15 detal', ic: 'eye' },
+  scene: { t: 'Rasm kuzatuvi', s: '45 soniya, 8 savol', ic: 'image' },
+  sceneTest: { t: 'Rasm kuzatuvi', s: '30 soniya, 10 savol', ic: 'image' },
+  link15: { t: "So'z zanjiri", s: "15 so'z, 1 soatdan keyin", ic: 'link' },
+  words20: { t: "So'z xotirasi", s: "20 so'z, 3 daqiqa", ic: 'link' },
+  palace10: { t: 'Xotira saroyi', s: '10 joy', ic: 'home' },
+  palace15: { t: 'Xotira saroyi', s: '15 joy', ic: 'home' },
+  palace20: { t: 'Xotira saroyi', s: '20 joy', ic: 'home' },
+  palaceTest: { t: "Xarid ro'yxati", s: '20 narsa, 24 soat', ic: 'home' },
+  people: { t: 'Odamni kuzatish', s: '2 daqiqa + 10 detal', ic: 'user' },
+  person: { t: 'Odam rasmi', s: '20 soniya, 8 savol', ic: 'user' },
+  changed: { t: "Nima o'zgardi?", s: '3 ta o\'zgarish, 1 daqiqa', ic: 'swap' },
+  deep20: { t: 'Chuqur diqqat', s: '20 daqiqa', ic: 'target' },
+  deep25: { t: 'Chuqur diqqat', s: '25 daqiqa', ic: 'target' },
+  digitsFaces: { t: 'Raqam va yuzlar', s: "20 xona + 5 ism", ic: 'hash' },
+  digits20: { t: 'Raqam xotirasi', s: '20 xona', ic: 'hash' },
+  digits30: { t: 'Raqam xotirasi', s: '30 xona, 5 daqiqa', ic: 'hash' },
+  faces5: { t: 'Yuz va ismlar', s: '5 kishi', ic: 'user' },
+  sudoku: { t: 'Sudoku', s: "o'rtacha", ic: 'grid' },
+  sudokuHard: { t: 'Sudoku', s: 'qiyin', ic: 'grid' },
+  math10: { t: "Og'zaki hisob", s: "10 ta ko'paytirish", ic: 'hash' },
+  base0: { t: "Boshlang'ich o'lchov", s: '5 qism', ic: 'flask' },
+  base8: { t: "8-hafta o'lchovi", s: '5 qism', ic: 'flask' }
+};
+
+Z.FREE = ['scene', 'person', 'link15', 'palace10', 'digits20', 'faces5', 'sudoku', 'math10', 'breath10', 'deep20', 'changed'];
+
+Z.WORDS = ("choynak daryo qalam tulki kalit oyna bulut non soat arqon gilam tog' qo'ng'iroq olma eshik chiroq baliq kitob tuz yelkan " +
+  "anor qovun tarvuz uzum shaftoli o'rik behi yong'oq sabzi piyoz sholg'om karam qalampir limon banan " +
+  "ot sigir qo'y echki tuya eshak it mushuk sichqon quyon bo'ri ayiq sher yo'lbars fil maymun kaptar burgut qarg'a laylak " +
+  "toshbaqa ilon qurbaqa chumoli asalari kapalak o'rgimchak chigirtka " +
+  "stol stul karavot shkaf javon deraza parda yostiq ko'rpa ko'zgu taroq sovun sochiq chelak supurgi qoshiq vilka pichoq kosa piyola " +
+  "qozon tova shisha qopqoq quti sumka hamyon kalitcha qaychi igna ip tugma etik tufli shlyapa do'ppi qo'lqop sharf ko'ylak shim kamar " +
+  "velosiped mashina avtobus poyezd samolyot kema qayiq g'ildirak rul chamadon xarita kompas fonar " +
+  "gitara do'mbira nog'ora surnay skripka pianino " +
+  "maktab bozor masjid ko'prik minora qal'a bog' quduq favvora hovuz ariq dala o'rmon cho'l orol vulqon g'or sharshara " +
+  "quyosh oy yulduz kamalak chaqmoq qor yomg'ir shamol tuman muz olov tutun " +
+  "toj qilich qalqon kamon nayza o'q tanga oltin kumush olmos marjon uzuk sirg'a " +
+  "lampa telefon kompyuter televizor radio kamera soatcha batareya magnit robot raketa sun'iy-yo'ldosh teleskop mikroskop " +
+  "pichan somon g'isht tosh qum loy taxta mix bolg'a arra belkurak ketmon o'roq " +
+  "chinor tol terak archa qayin gul atirgul lola qoqio't kaktus barg ildiz shox urug' " +
+  "palov somsa lag'mon manti shirchoy qatiq asal murabbo shakar qand pishloq tuxum sut qaymoq").split(' ').filter(Boolean);
+
+Z.GROCERY = ("non sut tuxum guruch kartoshka piyoz sabzi pomidor bodring olma banan limon shakar tuz choy qahva un sariyog' pishloq qatiq " +
+  "go'sht tovuq baliq makaron yog' asal murabbo yong'oq mayiz uzum anor sovun tish-pastasi shampun sochiq-qog'oz gugurt sham batareya " +
+  "qand pechenye shokolad sharbat suv qalampir sarimsoq ko'kat karam tarvuz qovun").split(' ');
+
+Z.NAMES = ("Aziz Bekzod Dilshod Farrux Jasur Kamol Laziz Mirzo Nodir Olim Rustam Sardor Temur Ulug'bek Xurshid Shoxrux Otabek Behruz Sanjar Akmal Ilhom Zafar Botir Sherzod " +
+  "Aziza Barno Dilnoza Feruza Gulnora Hilola Iroda Kamola Lola Madina Nigora Ozoda Sevara Shahlo Umida Yulduz Zarina Malika Nodira Gavhar Mohira Sitora Munisa Rayhona").split(' ');
+
+Z.LOCI = ['Kirish eshigi', 'Poyabzal javoni', 'Ko\'zgu', 'Kiyim ilgich', 'Oshxona eshigi', 'Muzlatgich', 'Gaz plita', 'Oshxona stoli', 'Deraza tokchasi', 'Divan',
+  'Televizor', 'Gilam', 'Kitob javoni', 'Yotoq eshigi', 'Karavot', 'Shkaf', 'Yozuv stoli', 'Hammom eshigi', 'Rakovina', 'Balkon'];
+
+Z.SHAPES = ['tuxum (0)', 'qalam (1)', 'oqqush (2)', "tuya o'rkachi (3)", 'yelkan (4)', "ilmoq (5)", 'filning xartumi (6)', "bumerang (7)", 'qor odam (8)', 'pufak va ip (9)'];

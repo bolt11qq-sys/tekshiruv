@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Ziyrak" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#130C30</item>
+        <item name="android:navigationBarColor">#130C30</item>
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

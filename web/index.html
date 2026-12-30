@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ziyrak</title>
+<meta name="claude:search" content="Ziyrak: kuzatish, diqqat va xotirani 8 hafta davomida har kuni mashq qiladigan o'zbekcha ilova. Har kuni uch ish, nafas sanash, rasm va odam kuzatuvi, so'z zanjiri, xotira saroyi, raqam va yuz xotirasi, Sudoku va og'zaki hisob bor. Haftalik sinovlar va boshlang'ich o'lchov natijalari saqlanib, o'sish ekranida solishtiriladi. To'q binafsha fon, ko'z shaklidagi kunlik progress halqasi.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+</head><body>
+<div id="stage">
+  <div id="stars"><i></i><i></i></div>
+  <div id="view"></div>
+  <nav class="nav" id="nav">
+    <span class="pill" id="pill"></span>
+    <button data-go="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Bugun</button>
+    <button data-go="drills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Mashqlar</button>
+    <button data-go="tests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Sinovlar</button>
+    <button data-go="grow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 16l4-5 3 3 5-7"/><path d="M15 7h3v3"/></svg>O'sish</button>
+  </nav>
+</div>
+<script src="data.js"></script>
+<script src="images.js"></script>
+<script src="gen.js"></script>
+<script src="ui.js"></script>
+<script src="store.js"></script>
+<script src="drills.js"></script>
+<script src="app.js"></script>
+</body></html>

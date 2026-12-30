@@ -59,11 +59,19 @@ const sumText = r => {
     case 'digitsFaces': return `raqam ${r.d} / ${r.n || 20}, ism ${r.f} / ${r.of || 5}`;
     case 'math': return `${r.ok} / ${r.of || 10} to'g'ri, ${Z.msS(r.sec)}`;
     case 'sudoku': return r.solved ? `${Z.msS(r.sec)} da yechildi` : 'yechilmadi';
+    case 'pause': return `${r.ok} / ${r.n} javob o'ylab berildi, o'rtacha ${(r.avgPause / 1000).toFixed(1).replace('.', ',')} s`;
+    case 'no': return `${r.ok} / ${r.n} qisqa «yo'q»`;
+    case 'voice': return r.wpm != null ? `daqiqasiga ${r.wpm} so'z` : `${r.sec} soniya erkin nutq`;
+    case 'pressure': return `bosimda ${r.ok} / ${r.of}, xotirjam ${r.calm} / ${r.n}`;
+    case 'talk': return `${r.ok} / ${r.n} to'g'ri javob`;
+    case 'control': return `${r.fa} ta shoshib bosish, ${r.hits} / ${r.go} bosildi`;
+    case 'nego': return r.deal ? `${Z.fmtSum(r.price)} so'mga kelishildi` : "kelishuv bo'lmadi";
+    case 'time': return `${r.ok} / ${r.n} ish bajarildi`;
   }
   return '';
 };
 Z.sumText = sumText;
-const DLV = { scene: 'scene', roomScene: 'room', person: 'person', changed: 'changed', order: 'order', link15: 'words', palace10: 'palace', palace15: 'palace', palace20: 'palace', digits20: 'digits', faces5: 'faces', sudoku: 'sudoku', math10: 'math' };
+const DLV = { xPause: 'pause', xNo: 'no', xVoice: 'voice', xPressure: 'pressure', xTalk: 'talk', xControl: 'control', xNego: 'nego', scene: 'scene', roomScene: 'room', person: 'person', changed: 'changed', order: 'order', link15: 'words', palace10: 'palace', palace15: 'palace', palace20: 'palace', digits20: 'digits', faces5: 'faces', sudoku: 'sudoku', math10: 'math' };
 const drillSub = id => {
   const D = Z.DRILLS[id] || {};
   if (!Z.LEVELS) return D.s || '';
@@ -87,6 +95,14 @@ const mainNum = r => {
     case 'digitsFaces': return [r.d, `/ ${r.n || 20} raqam, ism ${r.f} / ${r.of || 5}`];
     case 'math': return [r.ok, `/ ${r.of || 10}, ${Z.msS(r.sec)}`];
     case 'sudoku': return [r.solved ? Z.msS(r.sec) : '-', r.solved ? 'vaqt' : 'yechilmadi'];
+    case 'pause': return [r.ok, `/ ${r.n} javob o'ylab berildi`];
+    case 'no': return [r.ok, `/ ${r.n} qisqa «yo'q»`];
+    case 'voice': return r.wpm != null ? [r.wpm, "so'z daqiqasiga", 0, 'wpm'] : [Math.round((r.p || 0) * 100), '% ball, erkin nutq', 0, 'pct'];
+    case 'pressure': return [r.ok, `/ ${r.of} bosim ostida`];
+    case 'talk': return [r.ok, `/ ${r.n} to'g'ri`];
+    case 'control': return [r.fa, `shoshib bosish, ${r.nogo} tadan`, 'low'];
+    case 'nego': return [Math.round((r.p || 0) * 100), r.deal ? `% ball, ${Z.fmtSum(r.price)} so'm` : "% ball, kelishilmadi", 0, 'pct'];
+    case 'time': return [r.ok, `/ ${r.n} ish bajarildi`];
   }
   return ['', ''];
 };
@@ -162,7 +178,10 @@ const rerender = () => { if (cur && TABS.includes(cur.name)) show(cur.name, cur.
 Z.rerender = rerender;
 
 /* ---------- start activities ---------- */
+const XKEY = { xPause: 'pause', xNo: 'no', xVoice: 'voice', xTalk: 'talk', xControl: 'control', xTime: 'time', xPressure: 'pressure', xNego: 'nego' };
 Z.start = (id, ctx = {}) => {
+  const xk = XKEY[id], pr = S().profile;
+  if (xk && !window.__NOLESSON && !(pr.xSeen || []).includes(xk) && Z.XLESSONS[xk]) { pr.xSeen = [...(pr.xSeen || []), xk]; Z.save('profile'); return lessonSheet(0, () => Z.start(id, ctx), { ...Z.XLESSONS[xk], kick: 'Qisqa dars, 1 daqiqa' }); }
   if (id == 'base0' || id == 'base8') return Z.go('base', { key: id == 'base0' ? 'b0' : 'b8', ctx });
   Z.go('run', { id, ctx });
 };
@@ -174,6 +193,7 @@ const store = (id, ctx, r) => {
     const d = dayOf(t);
     if (ctx.mode != 'test') d.res.push({ ...rec, free: ctx.mode == 'free' ? 1 : undefined });
     if (ctx.mode == 'daily' || ctx.today) { if (!d.c.m) d.justM = 1; d.c.m = true; }
+    if (ctx.x) { d.x = d.x || {}; d.x.f = 1; }
     d.ts = Date.now(); Z.save('day', t);
   }
 };
@@ -276,7 +296,7 @@ SCR.home = el => {
   if (p.pre) {
     el.innerHTML = top + (Z.has('x-kutish') ? `<div class="herob">${Z.img('x-kutish', '')}</div>` : Z.eye([0, 0, 0], true)) + `<div class="weekname"><span class="chip"><span class="dot"></span>Reja ${p.left} kundan keyin boshlanadi</span>
     <div class="disp">${nice(p.start)}, dushanba</div><div class="sub" style="margin-top:6px">8 hafta: diqqat, kuzatish va xotira. Kuniga 25-30 daqiqa.</div></div>
-    ${pendCards()}${factCard()}
+    ${pendCards()}${factCard()}${xCard()}
     <div class="sect"><h2 class="disp">Hozirdan tayyorlaning</h2></div>
     <div class="list">
       ${listBtn(baseDone('b0') ? 'check' : 'flask', baseDone('b0') ? "Boshlang'ich o'lchov bajarildi" : "Boshlang'ich o'lchovni hozir qilish", baseDone('b0') ? "4-yanvar o'rniga shu natija bilan solishtiriladi" : '5 qism, 25 daqiqa. Natijani 8-haftada solishtirasiz', 'start:base0', 'i-olchov')}
@@ -288,7 +308,7 @@ SCR.home = el => {
   }
   if (p.after) {
     el.innerHTML = top + (Z.has('x-bosqich') ? `<div class="herob wide">${Z.img('x-bosqich', '')}</div>` : Z.eye([1, 1, 1])) + `<div class="weekname"><span class="chip"><span class="dot"></span>1-bosqich tugadi</span><div class="disp">2 oylik qism yakunlandi</div>
-    <div class="sub" style="margin-top:6px">Keyingi oylar (fikrlash, odamlar, strategiya) ilovaga tez orada qo'shiladi.</div></div>${pendCards()}${factCard()}${reportTeaser(p)}
+    <div class="sub" style="margin-top:6px">Keyingi oylar (fikrlash, odamlar, strategiya) ilovaga tez orada qo'shiladi.</div></div>${pendCards()}${factCard()}${reportTeaser(p)}${xCard()}
     <div class="list" style="margin-top:22px">${listBtn('trophy', "Natijalarni solishtirish", "4-yanvar va 8-hafta yonma-yon", 'go:grow', 'x-olchov8')}${listBtn('target', 'Erkin mashqlar', 'Mashqlarni davom ettirish', 'go:drills', 'i-mashqlar')}</div>`;
     mountHome(el, [1, 1, 1]); return;
   }
@@ -313,6 +333,7 @@ SCR.home = el => {
     ${k.i == 1 && !done[1] ? `<div class="focus"><div class="row"><div class="dico">${Z.img(td.test ? 'x-yakshanba' : Z.DIMG[td.id] || 'i-mashq', svg(D.ic, 2))}</div><div><b>${esc(D.t)}</b><div class="mut" style="color:#D9CEFF">${esc(td.test || td.base ? D.s : drillSub(td.id))}</div></div></div><div class="row"><button class="cta" data-start="1">${svg('play')}${td.test ? 'Sinovni boshlash' : td.base ? "O'lchovni boshlash" : 'Mashqni boshlash'}</button></div>
     ${W.alt && !td.test ? `<button class="linkbtn" data-alt="${W.alt}">Yoki ilova ichidagi rasm bilan</button>` : ''}</div>` : ''}</div></div>`).join('')}</div>
   ${missionCard(p, d)}
+  ${xCard()}
   ${p.dow != 6 ? `<div class="teaser" data-go="tests"><div class="ic">${Z.img('x-yakshanba', svg('flask', 2))}</div><div><div style="font-weight:800">Yakshanba: haftalik sinov</div><div class="mut">${esc(W.test)}</div></div></div>` : ''}`;
   mountHome(el, done);
   $$('[data-start]', el).forEach(b => b.onclick = () => Z.start(td.id, td.test ? { mode: 'test', testKey: testKey(p.week), today: 1, test: 1 } : td.base ? { mode: 'daily', today: 1 } : { mode: 'daily' }));
@@ -324,12 +345,36 @@ SCR.home = el => {
   $$('[data-chk]', el).forEach(b => b.onclick = () => toggleTask(+b.dataset.chk, b, el));
   maybeLesson(p);
 };
+/* ---------- xarakter yo'li: home card ---------- */
+const xWeek = () => { const pr = S().profile; if (!pr.xStart) { pr.xStart = today(); Z.save('profile'); } return Math.max(1, Math.floor(diff(pr.xStart, today()) / 7) + 1); };
+const planTxt = st => st == 'plan' ? 'Rejani tekshirish' : st == 'done' ? 'Reja tekshirildi' : 'Kun rejasi';
+const xCard = () => {
+  const t = today(), d = S().days[t] || {}, x = d.x || {}, wk = xWeek(), F = Z.xFocus(wk);
+  const br = Z.braveToday(t), jr = !!(d.jr && (d.jr.a || d.jr.b || d.jr.c)), ps = Z.planState(t);
+  const n = [x.f, x.l, br.done, jr].filter(Boolean).length;
+  const urg = (x.urges || []).length;
+  return `<div class="xcard" style="--xp:${n / 4}"><div class="row sp"><div><div class="kick">Xarakter yo'li, ${wk}-hafta</div><h2 class="disp">${esc(F.t)}</h2></div><div class="xring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="r0"/><circle cx="22" cy="22" r="18" class="r1"/></svg><b class="num">${n}/4</b></div></div>
+  <button class="xrow ${x.f ? 'done' : ''}" data-xs="${F.id}"><div class="dico">${Z.img(F.img, svg(F.ic, 2))}</div><div class="xt"><b>${x.f ? 'Mashq bajarildi' : 'Haftaning mashqi'}</b><span>${esc(F.id == 'xTime' ? planTxt(ps) : drillSub(F.id))}</span></div><i class="xgo">${x.f ? svg('check', 3, 16) : svg('play', 2.4, 16)}</i></button>
+  <button class="xrow ${x.l ? 'done' : ''}" data-xl><div class="xbox">${x.l ? svg('check', 3, 16) : ''}</div><div class="xt"><b>Hayotda</b><span>${esc(F.life)}</span></div></button>
+  <button class="xrow ${br.done ? 'done' : ''}" data-xb><div class="dico">${Z.img('i-yulduz', svg('spark', 2))}</div><div class="xt"><b>${br.done ? `Jasorat: qo'rquv ${br.b} → ${br.a}` : br.fail ? 'Jasorat: ertaga yana' : 'Bugungi jasorat'}</b><span>${esc(Z.BRAVE[br.lv][br.i])}</span></div></button>
+  <div class="xchips"><button class="chipbtn ${ps == 'done' ? 'on' : ''}" data-xt>${svg('cal', 2, 15)}${planTxt(ps)}</button><button class="chipbtn" data-xu>${svg('pause', 2, 15)}To'xta${urg ? ` (${urg})` : ''}</button><button class="chipbtn ${jr ? 'on' : ''}" data-xj>${svg('pen', 2, 15)}Kundalik</button></div></div>`;
+};
+function mountX(el) {
+  const t = today(), F = Z.xFocus(xWeek());
+  $$('[data-xs]', el).forEach(b => b.onclick = () => Z.start(b.dataset.xs, { mode: 'free', x: 1, kick: "Xarakter yo'li" }));
+  $$('[data-xl]', el).forEach(b => b.onclick = () => { const d = dayOf(t); d.x = d.x || {}; d.x.l = d.x.l ? 0 : 1; d.ts = Date.now(); Z.save('day', t); Z.buzz(12); if (d.x.l) Z.ping(990, .1); rerender(); });
+  $$('[data-xb]', el).forEach(b => b.onclick = () => Z.braveSheet(t, rerender));
+  $$('[data-xt]', el).forEach(b => b.onclick = () => Z.start('xTime', { mode: 'free', x: F.id == 'xTime' ? 1 : 0, kick: "Xarakter yo'li" }));
+  $$('[data-xu]', el).forEach(b => b.onclick = () => Z.urgeSheet(t, rerender));
+  $$('[data-xj]', el).forEach(b => b.onclick = () => yozuvSheet());
+}
 function mountHome(el, done) {
+  mountX(el);
   const d = S().days[today()];
   const just = d && d.justM; if (just) { delete d.justM; }
   Z.fillEye(el, done.map((v, i) => i == 1 && just ? 0 : v), !just);
   if (just) setTimeout(() => { Z.fillEye(el, done, false); const n = $('.task[data-i="1"] .node', el); n && n.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'cubic-bezier(.34,1.56,.64,1)' }); Z.confetti(n); allDoneCheck(el, done); }, 500);
-  if (!Z.RM) $$('.bd,.task,.teaser,.list>*,.pend', el).forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 250 + i * 45, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));
+  if (!Z.RM) $$('.bd,.task,.teaser,.list>*,.pend,.xcard', el).forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 250 + i * 45, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));
   $$('[data-go]', el).forEach(b => b.onclick = () => Z.go(b.dataset.go));
   $$('[data-l]', el).forEach(b => b.onclick = () => { const [a, v] = b.dataset.l.split(':'); a == 'go' ? Z.go(v) : Z.start(v, { mode: 'daily', today: 1 }); });
   $$('[data-pend]', el).forEach(b => b.onclick = () => Z.go('run', { id: 'recall', ctx: { pend: b.dataset.pend } }));
@@ -389,11 +434,11 @@ function factSheet() {
 }
 
 /* ---------- weekly lesson ---------- */
-function lessonSheet(w, then) {
-  const Ls = Z.LESSONS && Z.LESSONS[w]; if (!Ls) return;
-  const pr = S().profile; pr.lessonsSeen = [...new Set([...(pr.lessonsSeen || []), w])]; Z.save('profile');
+function lessonSheet(w, then, obj) {
+  const Ls = obj || (Z.LESSONS && Z.LESSONS[w]); if (!Ls) return;
+  const pr = S().profile; if (!obj) { pr.lessonsSeen = [...new Set([...(pr.lessonsSeen || []), w])]; Z.save('profile'); }
   const cards = [...Ls.cards, ['Misol', Ls.ex]];
-  Z.sheet(`<div class="shhead">${Z.img(Ls.img, `<div class="ic">${svg('book', 2)}</div>`, 'shimg')}<div><div class="kick">${w}-hafta darsi, 2 daqiqa</div><h2 class="disp">${esc(Ls.t)}</h2></div></div>
+  Z.sheet(`<div class="shhead">${Z.img(Ls.img, `<div class="ic">${svg('book', 2)}</div>`, 'shimg')}<div><div class="kick">${Ls.kick || `${w}-hafta darsi, 2 daqiqa`}</div><h2 class="disp">${esc(Ls.t)}</h2></div></div>
   <div class="lcards" id="lc">${cards.map((c, i) => `<div class="lcard"><div class="lnum">${i + 1} / ${cards.length}</div><h3 class="disp">${esc(c[0])}</h3><p>${esc(c[1])}</p></div>`).join('')}</div>
   <div class="ldots">${cards.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
   <button class="cta" id="ln">Keyingisi</button>`, s => {
@@ -510,13 +555,22 @@ function bilimSheet(p) {
     };
   });
 }
+const JQ = [['a', "Bugun nima bo'ldi?", 'Bitta muhim voqea, 1-2 gap'], ['b', 'Nimani his qildim?', "Masalan: majlisda xavotir, keyin yengillik"], ['c', 'Ertaga nimani boshqacha qilaman?', 'Bitta aniq ish']];
 function yozuvSheet() {
-  const t = today(), d = dayOf(t), rs = (d.res || []).map(r => `<div>${esc((Z.DRILLS[r.d] || {}).t || '')}: ${esc(sumText(r))}</div>`).join('');
-  Z.sheet(`<div class="shhead">${Z.img('i-yozuv', `<div class="ic">${svg('pen', 2)}</div>`, 'shimg')}<div><div class="kick">1 daqiqa</div><h2 class="disp">Kun yozuvi</h2></div></div>
-  ${rs ? `<div class="facts">${rs}</div>` : '<p class="mut" style="margin-top:8px">Bugun hali mashq natijasi yo\'q.</p>'}
-  <label class="lbl">Bugun payqagan bitta narsa</label><textarea class="inp" id="nt" rows="4" placeholder="Masalan: qo'shnining derazasidagi gullar almashibdi">${esc(d.note || '')}</textarea>
-  <button class="cta" id="sv" style="margin-top:14px">Saqlash va belgilash</button>`, s => {
-    $('#sv', s).onclick = () => { d.note = $('#nt', s).value.trim(); d.c.y = true; d.ts = Date.now(); Z.save('day', t); Z.closeSheet(); rerender(); };
+  const t = today(), d = dayOf(t), jr = d.jr || {}, rs = (d.res || []).map(r => `<div>${esc((Z.DRILLS[r.d] || {}).t || '')}: ${esc(sumText(r))}</div>`).join('');
+  const jdays = Object.values(S().days).filter(x => x.jr && (x.jr.a || x.jr.b || x.jr.c)).length;
+  Z.sheet(`<div class="shhead">${Z.img('i-yozuv', `<div class="ic">${svg('pen', 2)}</div>`, 'shimg')}<div><div class="kick">2 daqiqa${jdays ? `, ${jdays} kun yozildi` : ''}</div><h2 class="disp">Kundalik</h2></div></div>
+  ${rs ? `<div class="facts">${rs}</div>` : ''}
+  ${JQ.map(([k, l, ph]) => `<label class="lbl">${l}</label><textarea class="inp" data-j="${k}" rows="2" placeholder="${esc(ph)}" maxlength="400">${esc(jr[k] || '')}</textarea>`).join('')}
+  <label class="lbl">Bugun payqagan bitta narsa</label><textarea class="inp" id="nt" rows="2" placeholder="Masalan: qo'shnining derazasidagi gullar almashibdi" maxlength="400">${esc(d.note || '')}</textarea>
+  <p class="mut" style="margin-top:8px">Yozuvlar faqat sizda saqlanadi.</p>
+  <button class="cta" id="sv" style="margin-top:12px">Saqlash va belgilash</button>`, s => {
+    $('#sv', s).onclick = () => {
+      const j = {}; $$('[data-j]', s).forEach(x => { const v = x.value.trim(); if (v) j[x.dataset.j] = v; });
+      d.jr = Object.keys(j).length ? j : undefined; d.note = $('#nt', s).value.trim();
+      if (d.jr || d.note) d.c.y = true;
+      d.ts = Date.now(); Z.save('day', t); Z.closeSheet(); if (d.jr || d.note) Z.toast('Kundalik saqlandi'); rerender();
+    };
   });
 }
 
@@ -525,7 +579,10 @@ SCR.day = (el, k) => {
   const d = S().days[k] || { res: [] };
   el.innerHTML = `<div class="top2"><button class="icobtn" data-back aria-label="Orqaga">${svg('back', 2.4)}</button><div><div class="kick">${UZD[dowOf(k)]}</div><h2 class="disp">${nice(k)}</h2></div></div>
   ${(d.res || []).length ? (d.res || []).map(r => `<div class="teaser"><div class="ic">${svg((Z.DRILLS[r.d] || {}).ic || 'target', 2)}</div><div><div style="font-weight:800">${esc((Z.DRILLS[r.d] || {}).t || '')}${r.free ? ' (erkin)' : ''}</div><div class="mut">${esc(sumText(r))}</div></div></div>`).join('') : '<p class="sub">Bu kunda mashq natijasi yo\'q.</p>'}
-  ${d.fact ? `<div class="card"><div class="kick">Fakt</div><p>${esc(d.fact)}</p></div>` : ''}${d.note ? `<div class="card"><div class="kick">Yozuv</div><p>${esc(d.note)}</p></div>` : ''}`;
+  ${d.fact ? `<div class="card"><div class="kick">Fakt</div><p>${esc(d.fact)}</p></div>` : ''}${d.note ? `<div class="card"><div class="kick">Yozuv</div><p>${esc(d.note)}</p></div>` : ''}
+  ${d.jr ? `<div class="card"><div class="kick">Kundalik</div>${JQ.filter(([k]) => d.jr[k]).map(([k, l]) => `<p><b>${l}</b> ${esc(d.jr[k])}</p>`).join('')}</div>` : ''}
+  ${d.x && d.x.br && d.x.br.done ? `<div class="card"><div class="kick">Jasorat</div><p>${esc(Z.BRAVE[d.x.br.lv][d.x.br.i])}</p><p class="mut">Qo'rquv ${d.x.br.b} → ${d.x.br.a}${d.x.br.note ? `. ${esc(d.x.br.note)}` : ''}</p></div>` : ''}
+  ${d.plan3 ? `<div class="card"><div class="kick">Kun rejasi</div>${d.plan3.items.map(x => `<p>${x.done ? '✓' : d.plan3.rev ? '✗' : '·'} ${esc(x.t)} <span class="mut">${x.est} daq${x.act != null && d.plan3.rev ? `, haqiqatda ${x.act}` : ''}</span></p>`).join('')}</div>` : ''}`;
   $('[data-back]', el).onclick = Z.back;
 };
 
@@ -535,10 +592,18 @@ SCR.drills = el => {
   el.innerHTML = `<h1 class="disp" style="margin:6px 0 4px">Mashqlar</h1><p class="sub">Birinchi 2 oy, 8 hafta. Har hafta bitta ko'nikma.</p>
   <div class="weeks">${Z.WEEKS.slice(1).map(W => { const st = p.pre ? 'soon' : p.after || W.n < p.week ? 'past' : W.n == p.week ? 'now' : 'soon';
     return `<button class="wcard ${st}" data-w="${W.n}" style="--c:${W.col}"><div class="wbadge">${Z.img('h-' + W.n, `<b class="disp">${W.n}</b>`)}</div><div style="flex:1;text-align:left"><div class="wt">${esc(W.title)}</div><div class="mut">${esc(W.short)}</div></div>${st == 'now' ? '<span class="badge hon">Shu hafta</span>' : st == 'past' ? `${Z.img('i-tasdiq', `<span class="wdone">${svg('check', 3, 16)}</span>`, 'tdimg')}` : svg('chev', 2.2, 20)}</button>`; }).join('')}</div>
+  <div class="sect"><h2 class="disp">Xarakter yo'li</h2><span class="mut">har kuni 5-10 daqiqa</span></div>
+  <div class="free xfree">${Z.XS.map((F, i) => `<button class="fcard" data-x="${F.id}" style="animation-delay:${i * 40}ms"><div class="fic">${Z.img(F.img, svg(F.ic, 2))}</div><b>${esc(F.t)}</b><span class="mut">${esc(F.id == 'xTime' ? planTxt(Z.planState(today())) : drillSub(F.id))}</span></button>`).join('')}
+  <button class="fcard" data-xb2><div class="fic">${Z.img('i-yulduz', svg('spark', 2))}</div><b>Kunlik jasorat</b><span class="mut">${Z.lv('brave').i + 1}-daraja: ${esc(Z.lv('brave').step.label)}</span></button>
+  <button class="fcard" data-xu2><div class="fic">${svg('pause', 2)}</div><b>To'xta, 90 soniya</b><span class="mut">istakni kuzatish</span></button></div>
   <div class="sect"><h2 class="disp">Erkin mashqlar</h2><span class="mut">istalgan payt</span></div>
   <div class="free">${Z.FREE.map((id, i) => { const D = Z.DRILLS[id]; return `<button class="fcard" data-f="${id}" style="animation-delay:${i * 40}ms"><div class="fic">${Z.img(Z.DIMG[id], svg(D.ic, 2))}</div><b>${esc(D.t)}</b><span class="mut">${esc(drillSub(id))}</span></button>`; }).join('')}</div>`;
   $$('[data-w]', el).forEach(b => b.onclick = () => Z.go('week', +b.dataset.w));
   $$('[data-f]', el).forEach(b => b.onclick = () => Z.start(b.dataset.f, { mode: 'free', from: 'drills' }));
+  const XF = Z.xFocus(xWeek()).id;
+  $$('[data-x]', el).forEach(b => b.onclick = () => Z.start(b.dataset.x, { mode: 'free', from: 'drills', x: b.dataset.x == XF ? 1 : 0, kick: "Xarakter yo'li" }));
+  $$('[data-xb2]', el).forEach(b => b.onclick = () => Z.braveSheet(today(), rerender));
+  $$('[data-xu2]', el).forEach(b => b.onclick = () => Z.urgeSheet(today(), rerender));
   if (!Z.RM) $$('.wcard,.fcard', el).forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 80 + i * 35, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));
 };
 const freeImg = id => ({ scene: 'i-rasm', person: 'i-odam', link15: 'i-zanjir', palace10: 'i-saroy', digits20: 'i-raqam', faces5: 'i-yuz', sudoku: 'i-sudoku', math10: 'i-hisob', breath10: 'i-nafas', deep20: 'i-diqqat', changed: 'i-ozgardi' }[id]);
@@ -645,6 +710,7 @@ SCR.grow = el => {
   <div class="legend" style="margin-top:12px"><span style="--c:rgba(61,232,195,.28)">1 ish</span><span style="--c:rgba(61,232,195,.6)">2 ish</span><span style="--c:#3DE8C3">3 ish</span></div></div>
   ${wtests ? `<div class="card"><h2 class="disp">Haftalik sinovlar</h2>${wtests}</div>` : ''}
   ${spark ? `<div class="card"><h2 class="disp">Mashq natijalari</h2><p class="mut" style="margin:2px 0 6px">Oxirgi 10 ta urinish</p>${spark}</div>` : ''}
+  ${xStatCard(xStats([...Array(28)].map((_, i) => addDays(today(), -i))), "Xarakter yo'li, 4 hafta")}
   ${lvRows ? `<div class="card"><h2 class="disp">Darajalar</h2><p class="mut" style="margin:2px 0 8px">Yaxshi natijada mashq qiyinlashadi, xato ko'p bo'lsa yengillashadi.</p>${lvRows}</div>` : ''}
   ${ret ? `<div class="card"><h2 class="disp">Eslab qolish</h2><p class="mut" style="margin:2px 0 8px">Takrorlashda o'rtacha necha foizini eslaysiz</p>${ret}</div>` : ''}
   ${wl ? `<div class="sect"><h2 class="disp">Haftalik hisoblar</h2></div><div class="list">${wl}</div>` : ''}`;
@@ -664,8 +730,28 @@ const SK = [
   { n: 'Odamlar', k: ['person', 'people'], drill: 'person', lv: ['person'] },
   { n: 'Ketma-ketlik', k: ['order'], drill: 'order', lv: ['order'] },
   { n: 'Hisob', k: ['math'], drill: 'math10', lv: ['math'] },
-  { n: 'Mantiq', k: ['sudoku'], drill: 'sudoku', lv: ['sudoku'] }
+  { n: 'Mantiq', k: ['sudoku'], drill: 'sudoku', lv: ['sudoku'] },
+  { n: "O'ylab javob", k: ['pause'], drill: 'xPause', lv: ['pause'] },
+  { n: 'Qisqa rad etish', k: ['no'], drill: 'xNo', lv: ['no'] },
+  { n: 'Ovoz va qomat', k: ['voice'], drill: 'xVoice', lv: ['voice'] },
+  { n: 'Muloqot', k: ['talk'], drill: 'xTalk', lv: ['talk'] },
+  { n: "O'zini boshqarish", k: ['control'], drill: 'xControl', lv: ['control'] },
+  { n: 'Intizom va vaqt', k: ['time'], drill: 'xTime' },
+  { n: 'Bosimda aniqlik', k: ['pressure'], drill: 'xPressure', lv: ['pressure'] },
+  { n: 'Muzokara', k: ['nego'], drill: 'xNego', lv: ['nego'] }
 ];
+/* brave acts, journal, urges and life missions over a list of day keys */
+const xStats = keys => {
+  const ds = keys.map(k => S().days[k]).filter(Boolean), br = ds.map(d => d.x && d.x.br).filter(b => b && b.done);
+  const drops = br.filter(b => b.b != null && b.a != null).map(b => b.b - b.a), urges = ds.flatMap(d => (d.x && d.x.urges) || []);
+  return { brave: br.length, drop: drops.length ? drops.reduce((a, b) => a + b, 0) / drops.length : null, fearB: br.length ? br.reduce((a, b) => a + (b.b || 0), 0) / br.length : null, fearA: br.length ? br.reduce((a, b) => a + (b.a || 0), 0) / br.length : null,
+    jr: ds.filter(d => d.jr && (d.jr.a || d.jr.b || d.jr.c)).length, urges: urges.length, urgeOk: urges.filter(u => u.ok).length, life: ds.filter(d => d.x && d.x.l).length, focus: ds.filter(d => d.x && d.x.f).length };
+};
+Z.xStats = xStats;
+const xStatCard = (X, title) => !(X.brave || X.jr || X.urges || X.life || X.focus) ? '' : `<div class="card"><h2 class="disp">${title}</h2>
+  <div class="xstats"><div><b class="num">${X.focus}</b><span>kun mashq</span></div><div><b class="num">${X.life}</b><span>hayotiy topshiriq</span></div><div><b class="num">${X.brave}</b><span>jasorat</span></div><div><b class="num">${X.jr}</b><span>kun kundalik</span></div></div>
+  ${X.brave && X.drop != null ? `<p class="mut" style="margin-top:10px">Jasoratda qo'rquv o'rtacha ${X.fearB.toFixed(1).replace('.', ',')} dan ${X.fearA.toFixed(1).replace('.', ',')} ga tushdi.</p>` : ''}
+  ${X.urges ? `<p class="mut" style="margin-top:6px">To'xta taymeri: ${X.urges} marta, ${X.urgeOk} tasida istak o'tdi.</p>` : ''}</div>`;
 const skScore = (r, spec) => spec == 'digitsFaces:d' ? (r.k == 'digitsFaces' && r.n ? r.d / r.n : null) : spec == 'digitsFaces:f' ? (r.k == 'digitsFaces' && r.of ? r.f / r.of : null) : r.k == spec ? Z.score(r) : null;
 Z.weekReport = w => {
   const p = plan(), ws = addDays(p.start, (w - 1) * 7), we = addDays(ws, 6), days = [...Array(7)].map((_, i) => addDays(ws, i));
@@ -692,7 +778,7 @@ Z.weekReport = w => {
   return {
     w, ws, we, days: days.filter(doneDay).length, b: tasks.filter(c => c.b).length, m: tasks.filter(c => c.m).length, y: tasks.filter(c => c.y).length,
     mis: days.filter(k => { const d = S().days[k]; return d && d.mis && d.mis.done; }).length, skills, rec, ret: rec.length ? rec.reduce((a, x) => a + (x.n ? x.ok / x.n : 0), 0) / rec.length : null,
-    facts: facts.length, test: w < 8 ? S().tests['w' + w] : null, weak: skills.length > 1 ? skills.slice().sort((a, b) => a.avg - b.avg)[0] : null, total: res.length
+    facts: facts.length, x: xStats(days), test: w < 8 ? S().tests['w' + w] : null, weak: skills.length > 1 ? skills.slice().sort((a, b) => a.avg - b.avg)[0] : null, total: res.length
   };
 };
 SCR.report = (el, w) => {
@@ -708,6 +794,7 @@ SCR.report = (el, w) => {
   ${R.skills.length ? `<div class="card"><h2 class="disp">Ko'nikmalar</h2><p class="mut" style="margin:2px 0 8px">O'rtacha natija, foizda</p>${R.skills.map(skillRow).join('')}</div>` : `<div class="empty">${Z.img('x-bosh-natija', '')}<p class="sub center">Bu haftada hali mashq natijasi yo'q.</p></div>`}
   ${R.ret != null ? `<div class="card"><h2 class="disp">Takrorlash</h2><p style="margin-top:4px">${R.rec.length} marta eslash, o'rtacha ${Math.round(R.ret * 100)}%.${R.facts ? ` ${R.facts} ta bilim kartasi takrorlandi.` : ''}</p></div>` : R.facts ? `<div class="card"><h2 class="disp">Takrorlash</h2><p style="margin-top:4px">${R.facts} ta bilim kartasi takrorlandi.</p></div>` : ''}
   <div class="card"><h2 class="disp">Kunlik ishlar</h2><div class="wk"><span class="mut">Bilim</span><div class="tr"><i class="b" style="width:${R.b / 7 * 100}%"></i></div><b>${R.b} / 7</b></div><div class="wk"><span class="mut">Mashq</span><div class="tr"><i class="b" style="width:${R.m / 7 * 100}%"></i></div><b>${R.m} / 7</b></div><div class="wk"><span class="mut">Yozuv</span><div class="tr"><i class="b" style="width:${R.y / 7 * 100}%"></i></div><b>${R.y} / 7</b></div></div>
+  ${xStatCard(R.x, "Xarakter yo'li")}
   ${R.test ? `<div class="card"><div class="kick" style="color:var(--lilac)">Yakshanba sinovi</div><p style="margin-top:4px">${esc(sumText(R.test))}</p></div>` : ''}`;
   $('[data-back]', el).onclick = Z.back;
   $$('.rst b', el).forEach(b => Z.countUp(b, +b.dataset.v, 800));

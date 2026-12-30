@@ -181,8 +181,82 @@ A.sudoku = r => ({ L: [r.solved ? `${Z.msS(r.sec)} da yechildi, ${r.err || 0} ta
 A.look = r => r.ok == null ? null : ({ L: [`${r.n} ta detal yozdingiz${r.goal ? ` (maqsad ${r.goal})` : ''}, ${r.ok} tasi to'g'ri chiqdi${r.photo ? ' (surat bilan tekshirildi)' : ''}.`, r.kinds ? `Aniq detallar (rang, son, joy): ${r.kinds} ta.` : ''].filter(Boolean),
   tip: r.goal && r.n < r.goal * .6 ? "Detallar kam yig'ildi. Qarayotganda joyni 4 bo'lakka bo'ling va har bo'lakdan 3-4 ta detal ichingizda ayting." : r.kinds != null && r.kinds < r.n / 3 ? "Detallarni aniqroq yozing: 'kitob' emas, 'chapda turgan qizil muqovali 2 ta kitob'." : r.ok < r.n * .7 ? "Bir nechtasi noto'g'ri. Faqat ko'rganingizni yozing, taxmin qilmang." : "Yaxshi. Keyingi safar boshqa, notanishroq joy tanlang." });
 
+/* ---------- xarakter yo'li ---------- */
+const sec1 = ms => dec(ms / 1000);
+const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+A.pause = r => {
+  const L = [`O'rtacha to'xtash ${sec1(r.avgPause)} soniya. ${r.ok} / ${r.n} javob 2-6 soniya oralig'ida boshlandi.`];
+  if (r.fast) L.push(`${r.fast} marta 2 soniyadan oldin gapira boshladingiz.`);
+  if (r.slow) L.push(`${r.slow} marta 6 soniyadan uzoq o'yladingiz.`);
+  if (r.avgLen) L.push(`Javob o'rtacha ${sec1(r.avgLen)} soniya davom etdi${r.short ? `, ${r.short} tasi 4 soniyadan qisqa` : ''}.`);
+  const tip = r.fast >= r.slow && r.fast ? "Savolni o'qib bo'lgach, bir marta sekin nafas oling. Nafas chiqqanda gapiring." : r.slow ? "Javobni bitta gapdan boshlang: asosiy fikr, keyin bitta sabab. To'liq javobni oldindan tuzish shart emas." : r.short > r.n / 2 ? "Javobni biroz kengaytiring: fikr, sabab va bitta misol." : "To'xtash yaxshi. Endi hayotda, haqiqiy suhbatda bir marta sinab ko'ring.";
+  return { L, tip };
+};
+A.no = r => {
+  const L = [`${r.ok} / ${r.n} javob qisqa va aniq «yo'q» bo'ldi. O'rtacha ${dec(r.avgW || 0)} so'z.`];
+  if (r.noMiss) L.push(`${r.noMiss} ta javobda aniq «yo'q» so'zi yo'q edi.`);
+  if (r.exc) L.push(`Bahona so'zlari ${r.exc} marta (chunki, uzr, kechirasiz...).`);
+  if (r.hedge) L.push(`Noaniq so'zlar ${r.hedge} marta (balki, ko'raman...). Ular «ha» bo'lishi mumkin deb o'ylatadi.`);
+  if (r.pushes) L.push(`Qayta so'rashlarda ${r.held} / ${r.pushes} marta «yo'q» ni ushlab turdingiz.`);
+  const tip = r.noMiss ? "Javobni «Yo'q,» so'zi bilan boshlang. Shunda boshqa so'zlar uni yumshatib yubormaydi." : r.hedge ? "«Balki» va «ko'raman» o'rniga aniq ayting: «Yo'q, qila olmayman.»" : r.exc ? "Sabab aytish shart emas. Bitta gap yetarli, xohlasangiz bitta muqobil qo'shing." : r.long ? "Javobni 10 so'zdan qisqa qiling." : "Yaxshi. Bugun hayotda bitta keraksiz so'rovga shu tarzda javob bering.";
+  return { L, tip };
+};
+A.voice = r => {
+  const L = [];
+  if (r.wpm != null) L.push(`Tezlik daqiqasiga ${r.wpm} so'z (yaxshi oraliq 100-140).`);
+  else L.push(`${r.sec} soniya gapirdingiz.`);
+  if (r.mic) {
+    if (r.pauses != null) L.push(`${r.pauses} ta to'xtash sezildi${r.longP ? `, ${r.longP} tasi 2 soniyadan uzun` : ''}.`);
+    if (r.cv != null) L.push(`Ovoz balandligi ${r.cv <= .6 ? 'barqaror' : r.cv <= .9 ? "o'rtacha barqaror" : "ancha o'zgaruvchan"} edi.`);
+  } else L.push("Mikrofon ishlatilmadi, faqat vaqt o'lchandi.");
+  L.push(`Qomat: ${r.post} / 3 belgi. Ko'zga qarash: ${['kam', "ba'zan", "ko'pincha"][r.eye] || '-'}.`);
+  const tip = r.wpm != null && r.wpm > 140 ? "Tez o'qidingiz. Har nuqtada 1 soniya to'xtang, vergulda yarim soniya." : r.wpm != null && r.wpm < 100 ? "Biroz sekin bo'ldi. So'zlarni guruh-guruh qilib, ravon o'qing." : r.mic && r.cv > .9 ? "Ovoz ba'zan pasayib ketdi. Gap oxirigacha bir xil kuchda gapiring." : r.eye < 2 ? "Har gap oxirida ko'zga qarang. Boshida qarash shart emas." : r.post < 3 ? "Boshlashdan oldin yelkani orqaga tortib, iyakni to'g'rilang." : "Yaxshi. Keyingi suhbatda ham shu tezlikni ushlab turing.";
+  return { L, tip };
+};
+A.pressure = r => {
+  const L = [`Xotirjam: ${r.calm} / ${r.n} to'g'ri, o'rtacha ${sec1(r.calmMs)} s. Bosimda: ${r.ok} / ${r.of} to'g'ri, ${sec1(r.hotMs)} s.`];
+  const drop = r.calm - r.ok;
+  L.push(drop > 1 ? `Bosimda ${drop} ta ko'proq xato bo'ldi.` : drop <= 0 ? "Bosimda ham aniqlik tushmadi." : 'Bosimda aniqlik biroz tushdi.');
+  if (r.timeouts) L.push(`${r.timeouts} marta vaqt tugadi.`);
+  if (r.plan) L.push("Ertangi vaziyat uchun reja yozdingiz.");
+  const tip = r.timeouts > 2 ? "Bilmasangiz, taxmin bilan javob bering. Javobsiz qolgan vaqt eng ko'p ochko oladi." : drop > 1 ? "Har misoldan oldin yelkani bo'shatib, qisqa nafas chiqaring. Tezlik emas, aniqlik muhim." : !r.plan ? "Ertangi qiyin vaziyat uchun bitta «agar ... bo'lsa, men ...» rejasini yozing." : "Yaxshi. Haqiqiy bosim oldidan shu quti nafasni 3 marta qiling.";
+  return { L, tip };
+};
+A.talk = r => {
+  const nm = { open: 'ochiq savol', para: 'qaytarish', feel: 'hisni nomlash' }, by = r.by || {};
+  const L = [`Jami ${r.ok} / ${r.n} to'g'ri.`, 'Turlar bo\'yicha: ' + Object.entries(by).map(([k, [a, b]]) => `${nm[k]} ${a} / ${b}`).join(', ') + '.'];
+  if (r.yesNo) L.push(`${r.yesNo} ta savol «-mi» bilan yopiq bo'lib qoldi.`);
+  const w = Object.entries(by).map(([k, [a, b]]) => [k, a / b]).sort((a, b) => a[1] - b[1])[0];
+  const tip = r.yesNo ? "«Yoqdimi?» o'rniga «Nimasi yoqdi?» deng. Savolni «qanday» yoki «nima» bilan boshlang." : w && w[1] < 1 && w[0] == 'para' ? "«Ya'ni ...» deb boshlang va suhbatdoshning asosiy so'zini qaytaring." : w && w[1] < 1 && w[0] == 'feel' ? "His so'zini qo'shing: xursand, xavotir, charchagan. Taxmin bo'lsa ham bo'ladi." : "Yaxshi. Bugun bitta haqiqiy suhbatda 3 ta ochiq savol bering.";
+  return { L, tip };
+};
+A.control = r => {
+  const L = [`${r.hits} / ${r.go} yashil belgini bosdingiz. Qizil (bosmaslik kerak) belgilarda ${r.fa} / ${r.nogo} marta shoshib bosdingiz.`];
+  if (r.rt) L.push(`O'rtacha javob vaqti ${r.rt} millisoniya.`);
+  if (r.miss) L.push(`${r.miss} ta yashil belgini o'tkazib yubordingiz.`);
+  const tip = r.fa > 2 ? "Bosishdan oldin rangni ko'rib oling. Biroz sekin, lekin aniq bosish yaxshiroq." : r.miss > 4 ? "Barmoqni ekran ustida tayyor tuting, yashilni ko'rishingiz bilan bosing." : "Tormoz yaxshi ishlayapti. Bugun bitta istakni 90 soniya kutib ko'ring.";
+  return { L, tip };
+};
+A.nego = r => {
+  const sell = r.mode == 'sell', L = [];
+  L.push(r.deal ? `${fmt(r.price)} so'mga kelishildi. ${sell ? 'Xaridor' : 'Sotuvchi'} ${fmt(r.min)} so'mgacha ${sell ? 'berishga' : 'tushishga'} tayyor edi.` : `Kelishuv bo'lmadi. ${sell ? 'Xaridor' : 'Sotuvchi'} ${fmt(r.min)} so'mgacha ${sell ? 'berardi' : 'tushardi'}.`);
+  if (r.firstPct != null) L.push(`Birinchi taklifingiz so'ralgan narxning ${r.firstPct} foizi edi.`);
+  if (!sell) L.push(r.asked ? `${r.asked} ta savol berdingiz, har biri narxni biroz tushirdi.` : 'Savol bermadingiz.');
+  if (r.steps && r.steps.length) L.push(`Har qadamingiz o'rtacha ${Math.round(r.steps.reduce((a, b) => a + b, 0) / r.steps.length)} foiz edi.`);
+  if (r.over) L.push("Kelishilgan narx o'zingiz qo'ygan chegaradan oshdi.");
+  const avgStep = r.steps && r.steps.length ? r.steps.reduce((a, b) => a + b, 0) / r.steps.length : 0;
+  const tip = !sell && !r.asked ? "Taklifdan oldin 1-2 savol bering: kamchilik narxni tushirish uchun sabab bo'ladi." : !sell && r.firstPct != null && r.firstPct > 85 ? "Birinchi taklifni pastroqdan boshlang, taxminan 60-70%." : !sell && r.firstPct != null && r.firstPct < 50 ? "Juda past taklif sotuvchini xafa qiladi. 60-70% dan boshlang." : sell && r.firstPct != null && r.firstPct < 105 ? "Sotishda birinchi narxni biroz yuqoridan ayting, keyin kichik qadamlar bilan tushing." : avgStep > 10 ? "Qadamlarni kichikroq qiling. Katta qadam yana tushishingiz mumkinligini bildiradi." : r.over ? "Chegarangizni oldindan yozing va undan o'tmang. Kerak bo'lsa muloyim keting." : "Yaxshi. Bozorda yoki do'konda bitta haqiqiy chegirma so'rab ko'ring.";
+  return { L, tip };
+};
+A.time = r => {
+  const L = [`${r.ok} / ${r.n} ish bajarildi.`];
+  if (r.err != null) L.push(`Vaqt taxmini o'rtacha ${Math.round(r.err * 100)}% xato. Rejada ${r.est} daqiqa edi, bajarilganlarga ${r.act} daqiqa ketdi.`);
+  const tip = r.ok < r.n ? "Ertaga eng muhim ishni birinchi qiling, qolganlari keyin." : r.err != null && r.err > .4 ? "Ishlar o'ylaganingizdan uzoqroq yoki qisqaroq bo'lyapti. Taxminga yarimini qo'shib yozing." : "Yaxshi kun. Ertaga ham 3 ta ish bilan boshlang.";
+  return { L, tip };
+};
+
 Z.analyze = (r) => {
-  const f = { link: A.words, words: A.words, palace: A.palace, digits: A.digits, faces: A.faces, digitsFaces: A.digitsFaces, scene: A.quiz, person: A.quiz, changed: A.changed, math: A.math, breath: A.breath, deep: A.deep, room: A.room, roomScene: A.room, order: A.order, sudoku: A.sudoku, look: A.look, people: A.look, recall: A.recall }[r.k];
+  const f = { link: A.words, words: A.words, palace: A.palace, digits: A.digits, faces: A.faces, digitsFaces: A.digitsFaces, scene: A.quiz, person: A.quiz, changed: A.changed, math: A.math, breath: A.breath, deep: A.deep, room: A.room, roomScene: A.room, order: A.order, sudoku: A.sudoku, look: A.look, people: A.look, recall: A.recall, pause: A.pause, no: A.no, voice: A.voice, pressure: A.pressure, talk: A.talk, control: A.control, nego: A.nego, time: A.time }[r.k];
   try { return f ? f(r) : null; } catch (e) { return null; }
 };
 
@@ -202,6 +276,10 @@ Z.score = r => {
     case 'words': case 'palace': case 'digits': case 'order': case 'recall': return q(r.ok, r.n);
     case 'digitsFaces': return r.n && r.of ? (r.d / r.n + r.f / r.of) / 2 : null;
     case 'sudoku': return r.solved ? 1 : 0;
+    case 'pause': case 'no': case 'talk': return q(r.ok, r.n);
+    case 'pressure': return q(r.ok, r.of);
+    case 'control': return r.go && r.nogo ? .7 * (1 - r.fa / r.nogo) + .3 * (r.hits / r.go) : null;
+    case 'voice': case 'nego': case 'time': return r.p != null ? r.p : null;
   }
   return null;
 };

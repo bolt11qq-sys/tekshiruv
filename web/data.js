@@ -78,7 +78,15 @@ Z.DRILLS = {
   roomScene: { t: 'Xona kuzatuvi', s: "16-30 narsa, tanib olish", ic: 'eye' },
   roomBase: { t: 'Xona kuzatuvi', s: '24 narsa, 1 daqiqa', ic: 'eye' },
   room: { t: 'Xona kuzatuvi', s: '1 daqiqa qarash', ic: 'eye' },
-  order: { t: 'Ketma-ketlik', s: "narsalar tartibini eslash", ic: 'link' }
+  order: { t: 'Ketma-ketlik', s: "narsalar tartibini eslash", ic: 'link' },
+  xPause: { t: "O'ylab javob", s: "javobdan oldin to'xtash", ic: 'pause' },
+  xNo: { t: 'Qisqa rad etish', s: "bahonasiz «yo'q»", ic: 'x' },
+  xVoice: { t: 'Ovoz va qomat', s: 'sekin, aniq, tik', ic: 'user' },
+  xTalk: { t: 'Muloqot', s: 'ochiq savol va qaytarish', ic: 'bell' },
+  xControl: { t: "To'xtash o'yini", s: "o'zini boshqarish", ic: 'target' },
+  xTime: { t: 'Kun rejasi', s: '3 ish, vaqti bilan', ic: 'cal' },
+  xPressure: { t: 'Bosimga tayyorgarlik', s: 'quti nafas va vaqt bosimi', ic: 'wind' },
+  xNego: { t: 'Muzokara', s: 'savdolashish va sotish', ic: 'swap' }
 };
 
 Z.FREE = ['scene', 'roomScene', 'person', 'changed', 'order', 'link15', 'palace10', 'digits20', 'faces5', 'sudoku', 'math10', 'breath10', 'deep20'];

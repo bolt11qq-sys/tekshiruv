@@ -17,7 +17,15 @@ const L = Z.LEVELS = {
   math:    { name: "Og'zaki hisob", up: .9, down: .7, start: 2, steps: [
     { t: '2x1', label: '2 xonali × 1 xonali' }, { t: '2x2e', label: '2 xonali × 2 xonali, oson' }, { t: '2x2', label: '2 xonali × 2 xonali' },
     { t: 'pct', label: "ko'paytirish va foizlar" }, { t: '3x2', label: '3 xonali × 2 xonali' }] },
-  sudoku:  { name: 'Sudoku', up: .9, down: .5, start: 1, steps: [38, 34, 31, 28, 25].map((g, i) => ({ g, label: ['juda oson', 'oson', "o'rtacha", 'qiyin', 'juda qiyin'][i] })) }
+  sudoku:  { name: 'Sudoku', up: .9, down: .5, start: 1, steps: [38, 34, 31, 28, 25].map((g, i) => ({ g, label: ['juda oson', 'oson', "o'rtacha", 'qiyin', 'juda qiyin'][i] })) },
+  pause:   { name: "O'ylab javob", up: .8, down: .5, start: 0, steps: [{ q: 'easy', label: 'oddiy savollar' }, { q: 'opinion', label: 'fikr savollari' }, { q: 'tough', label: 'noqulay savollar' }, { q: 'tough', lim: 20, label: 'noqulay, 20 s javob' }] },
+  no:      { name: 'Qisqa rad etish', up: .8, down: .5, start: 0, steps: [{ push: 0, label: 'oddiy so\'rovlar' }, { push: 1, label: '1 marta qayta so\'rash' }, { push: 2, label: '2 marta qayta so\'rash' }, { push: 2, lim: 30, label: 'qayta so\'rash, 30 s' }] },
+  voice:   { name: 'Ovoz va qomat', up: .75, down: .45, start: 0, steps: [{ t: 's', label: 'qisqa matn' }, { t: 'm', label: "o'rtacha matn" }, { t: 'l', label: 'uzun matn' }, { t: 'free', label: '1 daqiqa erkin nutq' }] },
+  brave:   { name: 'Kunlik jasorat', up: .9, down: .5, start: 0, steps: ['juda kichik', 'kichik', "o'rtacha", 'jasoratli', 'katta'].map(label => ({ label })) },
+  pressure:{ name: 'Bosimda aniqlik', up: .85, down: .55, start: 0, steps: [{ t: 'add', sec: 6, label: "qo'shish, 6 s" }, { t: 'sub', sec: 5, label: "qo'shish va ayirish, 5 s" }, { t: 'mix', sec: 5, label: 'aralash, 5 s' }, { t: 'mix', sec: 3.5, label: 'aralash, 3,5 s' }, { t: 'mix', sec: 3, label: 'aralash, 3 s' }] },
+  talk:    { name: 'Muloqot', up: .8, down: .5, start: 0, steps: [{ o: 5, p: 0, f: 0, label: 'ochiq savollar' }, { o: 3, p: 2, f: 0, label: '+ qaytarish' }, { o: 2, p: 2, f: 2, label: '+ hisni nomlash' }, { o: 2, p: 2, f: 2, lim: 20, label: 'hammasi, 20 s' }] },
+  control: { name: "To'xtash o'yini", up: .85, down: .6, start: 0, steps: [{ ms: 900, v: 'both', label: 'sekin, aniq farq' }, { ms: 750, v: 'both', label: "o'rtacha tezlik" }, { ms: 650, v: 'color', label: 'tez, faqat rang farqi' }, { ms: 550, v: 'shape', label: 'juda tez, faqat shakl farqi' }] },
+  nego:    { name: 'Muzokara', up: .75, down: .4, start: 0, steps: [{ mode: 'buy', r: [.72, .8], pat: 6, c: .35, label: 'xarid, sabrli sotuvchi' }, { mode: 'buy', r: [.8, .88], pat: 5, c: .25, label: "xarid, qattiq sotuvchi" }, { mode: 'sell', r: [.88, .96], pat: 6, c: .35, label: 'sotish, oddiy xaridor' }, { mode: 'sell', r: [.82, .9], pat: 5, c: .25, label: 'sotish, qattiq xaridor' }] }
 };
 
 Z.lv = key => {

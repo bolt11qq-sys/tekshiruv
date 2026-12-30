@@ -12,7 +12,8 @@ Kuzatish, diqqat va xotirani 8 hafta davomida har kuni mashq qiladigan o'zbekcha
 - **Takrorlash:** so'z, saroy, raqam va yuzlar 1 soat, 1, 3 va 7 kundan keyin; bilim kartalari 1, 3, 7, 14, 30 kunda.
 - **Sinovlar:** yakshanba sinovlari, boshlang'ich va 8-hafta o'lchovi (5 qism).
 - **O'sish:** seriya, ikki o'lchovni solishtirish, 56 kunlik xarita, darajalar, eslab qolish foizi, haftalik hisoblar (eng sust ko'nikma va rekordlar).
-- **Android:** kunlik eslatma (Sozlamalarda).
+- **Xarakter yo'li (2.1):** har kuni 5-10 daqiqa. Har hafta bitta mavzu (8 ta navbat bilan): o'ylab javob, qisqa rad etish, ovoz va qomat, muloqot, o'zini boshqarish, intizom va vaqt, bosimga tayyorgarlik, muzokara. Har birida darajali mashq, qisqa dars, hayotiy topshiriq va tahlil. Bundan tashqari kunlik jasorat (5 daraja, qo'rquv 0-10 bilan), "To'xta" 90 soniyalik taymeri va 3 savolli kundalik.
+- **Android:** kunlik eslatma (Sozlamalarda), "Ovoz va qomat" uchun mikrofon (ruxsat so'raladi, yozuv telefonda qoladi).
 
 Natijalar telefonning o'zida saqlanadi (internet kerak emas). Sozlamalarda nusxa olish va nusxadan tiklash bor.
 
@@ -23,7 +24,7 @@ Har `main` ga yuklanganda GitHub Actions APK yasaydi: **Actions → APK → oxir
 ## Tuzilishi
 
 - `web/`: ilovaning o'zi (HTML, CSS, JS, shriftlar, 3D rasmlar). Brauzerda `web/index.html` ni ochsa ham ishlaydi.
-- `android/`: `web/` ni ochadigan WebView o'rami (Kotlin, AndroidX'siz, minSdk 24). INTERNET ruxsati yo'q. Ruxsatlar: titrash, bildirishnoma va qayta yoqilganda eslatmani tiklash.
+- `android/`: `web/` ni ochadigan WebView o'rami (Kotlin, AndroidX'siz, minSdk 24). INTERNET ruxsati yo'q. Ruxsatlar: titrash, bildirishnoma, qayta yoqilganda eslatmani tiklash va mikrofon.
 - `tests/check.js`: brauzersiz tekshiruv (`node tests/check.js web`).
 
 Shriftlar: Unbounded va Manrope, SIL Open Font License 1.1.

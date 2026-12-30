@@ -24,6 +24,7 @@ const lvDone = (r, L, p) => {
   return r;
 };
 Z.lvDone = lvDone;
+Z.lvl = lvl; Z.badge = badge;
 const SR = [24, 72, 168];
 const stagesFor = (c, first) => c.mode == 'daily' ? [...(first ? [first] : []), ...SR] : first ? [first] : [];
 
@@ -36,6 +37,8 @@ function drainTimer(P, el, total, onEnd) {
   return t;
 }
 const drain = (label, sec) => `<div class="drain"><span class="fill" id="dr"></span><span>${label}</span><b class="num" id="cl">${Z.msS(sec)}</b></div>`;
+
+Z.dIntro = intro; Z.drain = drain; Z.drainTimer = drainTimer;
 
 /* ---------- timer drills: breath counting (tap), describing, deep focus (probes) ---------- */
 function timerDrill(P, o) {
@@ -519,6 +522,7 @@ function keypad(onKey) {
   return { html: `<div class="kpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✓'].map(k => `<button data-k="${k}" class="${k == '✓' ? 'okk' : k == '⌫' ? 'del' : ''}" aria-label="${k == '⌫' ? "O'chirish" : k == '✓' ? 'Tayyor' : k}">${k}</button>`).join('')}</div>`,
     mount: el => $$('.kpad button', el).forEach(b => b.onclick = () => { Z.buzz(8); b.animate([{ transform: 'scale(.9)' }, { transform: 'scale(1)' }], { duration: 160 }); onKey(String(b.dataset.k)); }) };
 }
+Z.keypad = keypad;
 Z.recallDigits = (P, num, title, then) => {
   const n = num.length; let typed = '', done = false;
   P.busy = () => true;

@@ -8,8 +8,8 @@ const ok = (c, m) => { n++; if (!c) fail(m); };
 const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
 for (const s of scripts) { try { new vm.Script(fs.readFileSync(path.join(dir, s), 'utf8'), { filename: s }); } catch (e) { fail(`${s}: ${e.message}`); } }
-for (const need of ['gen2.js', 'levels.js', 'analysis.js', 'lessons.js']) ok(scripts.includes(need), 'index.html da yo\'q: ' + need);
-ok(scripts.indexOf('levels.js') < scripts.indexOf('drills.js') && scripts.indexOf('gen.js') < scripts.indexOf('gen2.js'), 'skriptlar tartibi');
+for (const need of ['gen2.js', 'levels.js', 'analysis.js', 'lessons.js', 'xarakter.js']) ok(scripts.includes(need), 'index.html da yo\'q: ' + need);
+ok(scripts.indexOf('levels.js') < scripts.indexOf('drills.js') && scripts.indexOf('gen.js') < scripts.indexOf('gen2.js') && scripts.indexOf('drills.js') < scripts.indexOf('xarakter.js') && scripts.indexOf('xarakter.js') < scripts.indexOf('app.js'), 'skriptlar tartibi');
 
 // 2. Load the non-DOM modules with a small in-memory store
 const ctx = { window: {}, console, Math, Date, JSON }; ctx.window.window = ctx.window; vm.createContext(ctx);
@@ -22,7 +22,7 @@ Z.S = () => STATE; Z.save = () => {}; Z.today = () => '2027-01-10'; Z.msS = s =>
 for (const k of Object.keys(Z.IMAGES)) ok(fs.existsSync(path.join(dir, 'img', k + '.webp')), 'rasm yo\'q: ' + k);
 
 // 3. Plan data: every drill id is known and has a runner
-const drillsSrc = fs.readFileSync(path.join(dir, 'drills.js'), 'utf8'), appSrc = fs.readFileSync(path.join(dir, 'app.js'), 'utf8');
+const drillsSrc = fs.readFileSync(path.join(dir, 'drills.js'), 'utf8') + fs.readFileSync(path.join(dir, 'xarakter.js'), 'utf8'), appSrc = fs.readFileSync(path.join(dir, 'app.js'), 'utf8');
 const runners = new Set([...drillsSrc.matchAll(/\bR\.(\w+) = /g)].map(m => m[1]));
 const hasRun = id => runners.has(id) || id == 'base0' || id == 'base8';
 for (let w = 1; w <= 8; w++) {
@@ -111,6 +111,105 @@ ok(/O'rtadagi/.test(Z.analyze(R[16]).tip), "so'z tahlili o'rtadagi so'zlarni top
 ok(/o'rin almash/i.test(Z.analyze(R[20]).tip), "raqam tahlili o'rin almashishni topadi");
 ok(/37 × 20/.test(Z.analyze(R[26]).tip), 'hisob maslahati eng sekin misolga mos');
 ok(Z.score({ k: 'changed', found: 3, of: 3, wrong: 3 }) == 0, 'ortiqcha belgi ballni kamaytiradi');
+
+// 6. Xarakter yo'li: data, classifiers, voice stats, and every drill driven through a fake screen
+{
+  const reg = {}; let mounts = 0, keyFn = null;
+  const el = sel => reg[sel] || (reg[sel] = { sel, onclick: null, oninput: null, value: '', textContent: '', innerHTML: '', hidden: false, checked: false, dataset: {}, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, focus() {}, addEventListener() {}, querySelector: () => el('q'), className: '' });
+  Object.assign(Z, { $: (s) => el(s), $$: () => [], svg: () => '', esc: x => String(x == null ? '' : x), RUN: {}, buzz() {}, ping() {}, chime() {}, shake() {}, toast() {}, confetti() {}, img: () => '', sheet() {}, closeSheet() {},
+    mmss: s => String(s), keypad: f => { keyFn = f; return { html: '', mount() {} }; }, today: () => '2027-01-10' });
+  Z.dIntro = () => ''; Z.drainTimer = () => 0; Z.badge = () => '';
+  Z.adapt = c => c.mode == 'daily' || c.mode == 'free';
+  Z.lvl = (key, c) => ({ ...Z.lv(key), key, ad: 1 });
+  Z.lvDone = (r, L, p) => { if (p != null && isFinite(p)) r.p = Math.round(Math.max(0, Math.min(1, p)) * 100) / 100; else if (p != null) r.bad = 1; return r; };
+  ctx.navigator = {}; ctx.setTimeout = () => 0; ctx.requestAnimationFrame = () => 0;
+  load('xarakter.js');
+  ok(Z.XS.length == 8 && new Set(Z.XS.map(x => x.id)).size == 8, "xarakter: 8 ta haftalik ko'nikma");
+  ok(Z.xFocus(1).id == 'xPause' && Z.xFocus(9).id == 'xPause' && Z.xFocus(8).id == 'xNego', 'xarakter: hafta navbati');
+  for (const F of Z.XS) {
+    ok(Z.DRILLS[F.id] && runners.has(F.id), 'xarakter mashqi: ' + F.id);
+    ok(Z.IMAGES[F.img], 'xarakter rasmi: ' + F.img);
+    ok(F.life && F.life.length > 20 && F.t, 'xarakter hayotiy topshiriq: ' + F.id);
+    if (F.key) ok(Z.LEVELS[F.key], 'xarakter darajasi: ' + F.key);
+    const L = Z.XLESSONS[F.key || 'time']; ok(L && L.cards.length == 3 && L.ex && Z.IMAGES[L.img] && L.cards.every(c => c[0] && c[1].length > 30), 'xarakter darsi: ' + F.id);
+  }
+  ok(Z.BRAVE.length == Z.LEVELS.brave.steps.length && Z.BRAVE.every(l => l.length == 6 && l.every(t => t.length > 20)), 'jasorat zinapoyasi');
+  STATE = { profile: {}, days: {} };
+  const bt = Z.braveToday('2027-01-10'); ok(bt.lv == 0 && bt.i >= 0 && bt.i < 6 && Z.braveToday('2027-01-10').i == bt.i, 'kunlik jasorat barqaror');
+  // classifiers
+  const NO = [["Yo'q, qila olmayman.", 1], ["Yo'q", 1], ['Kechirasiz, bera olmayman', 1], ['Bormayman', 1], ['Rozi emasman', 1], ["Yo'q, mumkin emas.", 1], ["Bo'lmaydi, kechirasiz.", 1],
+    ['Balki ertaga', 0], ["Hozir emas, ko'raman", 0], ['Ha mayli', 0], ["Yo'q, chunki vaqtim yo'q, uzr, aslida juda bandman", 0], ["O'ylab ko'raman", 0], ['Bilmadim', 0], ['', 0],
+    ["Yo'q, bu safar qila olmayman, lekin ertaga 10 daqiqa yordam beraman", 1]];
+  for (const [t, e] of NO) ok(!!Z.noCheck(t).good == !!e, "rad etish tekshiruvi: " + t);
+  ok(Z.noCheck('Kechirasiz, bera olmayman').exc.length == 1, 'bahona ikki marta sanalmaydi');
+  ok(Z.noCheck("Bilmadim, o'ylab ko'raman").hedge.length == 2, 'noaniq so\'zlar ikki marta sanalmaydi');
+  const TK = [['open', 'Qanday ish?', 1], ['open', 'Yoqdimi?', 0], ['open', "Birinchi kun nima bo'ldi?", 1], ['open', 'Ishlaringiz yaxshimi?', 0], ['open', 'Kim bilan bordingiz?', 1], ['open', 'Nega?', 0], ['open', 'Nimasi yoqdi sizga?', 1],
+    ['para', "Ya'ni yangi ishga kirdingiz", 1, 'Kecha yangi ishga kirdim.'], ['para', "Zo'r ekan", 0, 'Kecha yangi ishga kirdim.'], ['para', "Demak, tog'ga borgansiz", 1, "Dam olishda tog'ga bordim."], ['para', "Ya'ni zo'r", 0, "Dam olishda tog'ga bordim."],
+    ['feel', "Xursand bo'lgandirsiz", 1], ['feel', 'Tushunarli', 0], ['feel', 'Xavotir olgandirsiz', 1], ['feel', 'Charchagandirsiz', 1]];
+  for (const [k, t, e, b] of TK) ok(!!Z.talkCheck(k, t, b).ok == !!e, 'muloqot tekshiruvi: ' + t);
+  // voice: 1 s silence, 3 x (2 s speech, 0.6 s pause), tail
+  const fr = [...Array(20).fill(.001), ...[0, 1, 2].flatMap(() => [...Array(40).fill(.05), ...Array(12).fill(.001)]), ...Array(10).fill(.001)];
+  const vs = Z.voiceStats(fr); ok(vs && vs.pauses == 2 && vs.speechSec > 6 && vs.speechSec < 8 && vs.cv < .1, 'ovoz statistikasi: ' + JSON.stringify(vs));
+  ok(Z.voiceStats([]) == null && Z.voiceStats(Array(30).fill(.001)).speechSec == 0, "ovoz statistikasi: jim yozuv");
+  // drive every runner through a fake screen
+  const run = (id, lvI, drive) => {
+    STATE = { profile: { lv: {} }, days: {} };
+    if (lvI != null && Z.XS.find(x => x.id == id).key) STATE.profile.lv[Z.XS.find(x => x.id == id).key] = { i: lvI, up: 0, hist: [] };
+    let out = null, ints = [];
+    const P = { busy: () => false, title() {}, set: (h, m) => { for (const k in reg) delete reg[k]; mounts++; P.html = h; m && m({}); }, every: (f) => { ints.push(f); return ints.length; }, clear() {}, later: (f) => { f(); }, cleanup() {}, back: () => { out = 'back'; }, finish: r => { out = r; } };
+    Z.RUN[id](P, { mode: 'free' });
+    drive(P, () => out);
+    return out;
+  };
+  const go = () => el('#go').onclick && el('#go').onclick();
+  for (let lv = 0; lv < 4; lv++) {
+    const r = run('xNo', lv, (P, o) => { go(); for (let i = 0; i < 20 && !o(); i++) { el('#ta').value = i % 2 ? "Yo'q, qila olmayman." : 'Balki keyinroq, uzr'; el('#ok').onclick(); el('#nx').onclick(); } });
+    ok(r && r.k == 'no' && r.n >= 5 && r.p >= 0 && r.p <= 1 && !r.bad && Z.analyze(r).tip, 'rad etish mashqi, daraja ' + (lv + 1));
+    const t = run('xTalk', lv, (P, o) => { go(); for (let i = 0; i < 10 && !o(); i++) { el('#ta').value = 'Qanday boshlandi?'; el('#ok').onclick(); el('#nx').onclick(); } });
+    ok(t && t.k == 'talk' && t.n == Z.LEVELS.talk.steps[lv].o + Z.LEVELS.talk.steps[lv].p + Z.LEVELS.talk.steps[lv].f && Z.analyze(t).L.length >= 2, 'muloqot mashqi, daraja ' + (lv + 1));
+    const ps = run('xPause', lv, (P, o) => { go(); for (let i = 0; i < 8 && !o(); i++) { el('#sp').onclick(); el('#dn').onclick(); } });
+    ok(ps && ps.k == 'pause' && ps.n == 6 && ps.fast == 6, "o'ylab javob mashqi, daraja " + (lv + 1));
+  }
+  for (let lv = 0; lv < 5; lv++) {
+    const r = run('xPressure', lv, (P, o) => { go(); for (let i = 0; i < 40 && !o(); i++) { if (el('#ok').onclick) { el('#ok').onclick(); continue; } if (el('#sk').onclick) { el('#sk').onclick(); continue; } keyFn('1'); keyFn('✓'); } });
+    ok(r && r.k == 'pressure' && r.of == 8 && r.p != null && Z.analyze(r).L.length >= 2, 'bosim mashqi, daraja ' + (lv + 1));
+  }
+  // negotiation: random strategies never break, the price stays between the two sides and the score is 0..1
+  let deals = 0, nogo = 0, nbad = 0;
+  for (let k = 0; k < 400; k++) {
+    const lv = k % 4, strat = k % 5;
+    const r = run('xNego', lv, (P, o) => {
+      go(); const money = v => { const s = String(Math.max(1, Math.round(v / 1000))); for (const ch of s) keyFn(ch); keyFn('✓'); };
+      const sell = Z.LEVELS.nego.steps[lv].mode == 'sell';
+      money(strat == 4 ? 1000 : 9e9);
+      let A = null;
+      for (let i = 0; i < 25 && !o(); i++) {
+        if (el('#fin').onclick) { el('#fin').onclick(); break; }
+        if (strat == 3 && i == 2) { el('#lv').onclick(); continue; }
+        if (strat == 2 && i == 3) { el('#ac').onclick(); continue; }
+        el('#of').onclick(); A = A || 1e6; money(sell ? 3e6 - i * 1e5 : (strat == 1 ? 2e5 : 6e5 + i * 1.2e5));
+      }
+      if (!o() && el('#ac').onclick) el('#ac').onclick();
+      if (!o() && el('#fin').onclick) el('#fin').onclick();
+    });
+    if (!r || r.k != 'nego' || r.p == null || r.p < 0 || r.p > 1 || r.bad) { nbad++; continue; }
+    const an = Z.analyze(r); if (!an || !an.tip || an.L.some(l => /undefined|NaN/.test(l))) nbad++;
+    if (r.deal) { deals++; if (r.mode == 'buy' ? (r.price < r.min - 1 || r.price > r.ask) : (r.price > r.min + 1 || r.price < r.ask * .59)) nbad++; } else nogo++;
+  }
+  ok(nbad == 0 && deals > 50 && nogo > 10, `muzokara simulyatsiyasi: ${deals} kelishuv, ${nogo} yo'q, ${nbad} xato`);
+  for (let lv = 0; lv < 4; lv++) { const r = run('xControl', lv, (P, o) => { go(); }); ok(r && r.k == 'control' && r.go == 30 && r.nogo == 10 && r.fa == 0 && r.miss == 30 && r.p != null, "to'xtash o'yini, daraja " + (lv + 1)); }
+  // day plan
+  const tp = run('xTime', null, (P, o) => { el('[data-t="0"]').value = 'Hisobot'; el('[data-e="0"]').value = '60'; el('[data-t="1"]').value = 'Sport'; el('[data-e="1"]').value = '30'; el('#sv').onclick(); });
+  ok(tp == 'back' && STATE.days['2027-01-10'].plan3.items.length == 2, 'kun rejasi saqlandi');
+  const keep = STATE.days;
+  STATE = { profile: {}, days: keep };
+  let tr = null; const P2 = { busy: () => false, title() {}, set: (h, m) => { for (const k in reg) delete reg[k]; m && m({}); }, every: () => 0, clear() {}, later: f => f(), cleanup() {}, back() {}, finish: r => { tr = r; } };
+  Z.RUN.xTime(P2, { mode: 'free' }); el('[data-a="0"]').value = '90'; el('[data-a="1"]').value = '30'; el('#sv').onclick();
+  ok(tr && tr.k == 'time' && tr.ok == 2 && tr.err == .25 && tr.p > 0 && Z.analyze(tr).L.length == 2, 'kun rejasi tekshirildi: ' + JSON.stringify(tr));
+  for (const r of [{ k: 'voice', t: 's', n: 27, sec: 13, wpm: 160, mic: 1, post: 3, eye: 2, pauses: 1, longP: 0, db: -20, cv: 1.1, p: .5 }, { k: 'voice', t: 'free', sec: 60, wpm: null, mic: 0, post: 1, eye: 0, p: .3 }, { k: 'control', n: 40, hits: 20, miss: 10, fa: 6, go: 30, nogo: 10, rt: 480 }, { k: 'time', n: 3, ok: 3, err: null, est: 0, act: 0, p: .5 }]) {
+    const an = Z.analyze(r); ok(an && an.L.every(l => !/undefined|NaN|null/.test(l)) && an.tip, 'xarakter tahlili: ' + r.k); const sc = Z.score(r); ok(sc != null && sc >= 0 && sc <= 1, 'xarakter bali: ' + r.k);
+  }
+}
 
 if (bad) { console.error(bad + ' ta xato'); process.exit(1); }
 console.log(`OK: ${scripts.length} ta skript, ${Object.keys(Z.IMAGES).length} ta rasm, 8 hafta, ${n} ta tekshiruv`);

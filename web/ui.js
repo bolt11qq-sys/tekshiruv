@@ -28,6 +28,8 @@ const P = {
   flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   check: '<path d="M5 12.5 10 17 19 7.5"/>',
+  x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  pause: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7M14 8.5v7"/>',
   wind: '<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h7"/>',
   eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4-4-10 10"/>',
@@ -53,7 +55,7 @@ Z.TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
 Z.IMAGES = Z.IMAGES || {};
 Z.img = (name, fallback, cls = '') => Z.IMAGES[name] ? `<img class="art ${cls}${name.startsWith('x-') ? ' scene' : ''}" src="img/${name}.webp" alt="" draggable="false">` : fallback;
 Z.has = n => !!Z.IMAGES[n];
-Z.DIMG = { breathDescribe: 'i-nafas', breath10: 'i-nafas', breath15: 'i-nafas', baseBreath: 'i-nafas', look: 'i-kuzatish', room: 'i-kuzatish', scene: 'i-rasm', sceneTest: 'i-rasm', link15: 'i-zanjir', words20: 'i-zanjir', baseWords: 'i-zanjir', palace10: 'i-saroy', palace15: 'i-saroy', palace20: 'i-saroy', palaceTest: 'i-xarid', people: 'i-odam', person: 'i-odam', changed: 'i-ozgardi', deep20: 'i-diqqat', deep25: 'i-diqqat', digitsFaces: 'i-raqam', digits20: 'i-raqam', digits30: 'i-raqam', faces5: 'i-yuz', sudoku: 'i-sudoku', sudokuHard: 'i-sudoku', math10: 'i-hisob', base0: 'i-olchov', base8: 'i-olchov', roomScene: 'i-kuzatish', roomBase: 'i-kuzatish', order: 'i-taymer' };
+Z.DIMG = { breathDescribe: 'i-nafas', breath10: 'i-nafas', breath15: 'i-nafas', baseBreath: 'i-nafas', look: 'i-kuzatish', room: 'i-kuzatish', scene: 'i-rasm', sceneTest: 'i-rasm', link15: 'i-zanjir', words20: 'i-zanjir', baseWords: 'i-zanjir', palace10: 'i-saroy', palace15: 'i-saroy', palace20: 'i-saroy', palaceTest: 'i-xarid', people: 'i-odam', person: 'i-odam', changed: 'i-ozgardi', deep20: 'i-diqqat', deep25: 'i-diqqat', digitsFaces: 'i-raqam', digits20: 'i-raqam', digits30: 'i-raqam', faces5: 'i-yuz', sudoku: 'i-sudoku', sudokuHard: 'i-sudoku', math10: 'i-hisob', base0: 'i-olchov', base8: 'i-olchov', roomScene: 'i-kuzatish', roomBase: 'i-kuzatish', order: 'i-taymer', xPause: 'i-taymer', xNo: 'i-qulf', xVoice: 'i-odam', xTalk: 'i-eslatma', xControl: 'i-diqqat', xTime: 'i-kalendar', xPressure: 'i-nafas', xNego: 'i-xarid' };
 
 Z.flame = (big) => Z.has('i-olov') ? `<img class="art flimg ${big ? 'bigflame' : ''}" src="img/i-olov.webp" alt="">` : `<svg viewBox="0 0 40 48" class="${big ? 'bigflame' : ''}"><defs><linearGradient id="fg${big ? 1 : 0}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF6F2C"/><stop offset=".6" stop-color="#FFB13B"/><stop offset="1" stop-color="#FFE07A"/></linearGradient></defs>
 <path class="fl1" d="M20 46c-10 0-16-7-16-15 0-9 7-13 9-21 1 5 4 7 6 8 0-6 3-11 8-15-1 7 9 13 9 26 0 10-7 17-16 17z" fill="url(#fg${big ? 1 : 0})"/>

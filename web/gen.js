@@ -36,7 +36,7 @@ Z.objSvg = (k, c, extra = '') => `<g ${extra}>${OBJ[k](c)}</g>`;
 
 /* Scene: 4 columns x 3 rows */
 Z.makeScene = (n) => {
-  const cells = sample([...Array(12).keys()], n), types = sample(Z.OBJ_NAMES, n);
+  const cells = sample([...Array(12).keys()], n), types = sample(Z.ALL_OBJ || Z.OBJ_NAMES, n);
   return cells.map((cell, i) => ({ cell, k: types[i], col: R(Z.COLORS.length), rot: R(30) - 15 }));
 };
 Z.sceneSvg = (sc, opts = {}) => {
@@ -44,7 +44,7 @@ Z.sceneSvg = (sc, opts = {}) => {
   for (let c = 0; c < 12; c++) {
     const x = (c % 4) * 90, y = Math.floor(c / 4) * 90, o = sc.find(q => q.cell == c);
     s += `<g class="cell${opts.pick ? ' pk' : ''}" data-cell="${c}"><rect x="${x + 4}" y="${y + 4}" width="82" height="82" rx="16" class="cbg"/>`;
-    if (o) s += `<g transform="translate(${x + 13} ${y + 13}) rotate(${o.rot} 32 32)">${OBJ[o.k](Z.COLORS[o.col].c)}</g>`;
+    if (o) s += `<g transform="translate(${x + 13} ${y + 13}) rotate(${o.rot} 32 32)">${Z.drawObj ? Z.drawObj(o.k, Z.COLORS[o.col].c) : OBJ[o.k](Z.COLORS[o.col].c)}</g>`;
     s += `</g>`;
   }
   return s + '</svg>';
@@ -52,19 +52,19 @@ Z.sceneSvg = (sc, opts = {}) => {
 const ROWN = ['yuqori', "o'rta", 'pastki'];
 const CORN = [[0, 'chap yuqori'], [3, "o'ng yuqori"], [8, 'chap pastki'], [11, "o'ng pastki"]];
 Z.sceneQuestions = (sc, count) => {
-  const Q = [], present = sc.map(o => o.k), absent = Z.OBJ_NAMES.filter(k => !present.includes(k));
+  const Q = [], present = sc.map(o => o.k), absent = (Z.ALL_OBJ || Z.OBJ_NAMES).filter(k => !present.includes(k));
   const opt4 = (a, pool) => shuffle([a, ...sample(pool.filter(x => x != a), 3)]);
   const nums = (a) => shuffle([...new Set([a, a - 1, a + 1, a + 2, a - 2].filter(v => v >= 0))].slice(0, 4));
-  Q.push({ q: 'Rasmda nechta narsa bor edi?', opts: nums(sc.length).map(String), a: String(sc.length) });
-  sample(sc, 3).forEach(o => Q.push({ q: `${cap(o.k)} qanday rangda edi?`, opts: opt4(Z.COLORS[o.col].n, Z.COLORS.map(c => c.n)), a: Z.COLORS[o.col].n, obj: o.k }));
-  if (absent.length >= 3) { const a = pick(present); Q.push({ q: 'Bulardan qaysi biri rasmda bor edi?', opts: shuffle([a, ...sample(absent, 3)]).map(cap), a: cap(a) }); }
-  if (absent.length >= 1 && present.length >= 3) { const a = pick(absent); Q.push({ q: "Bulardan qaysi biri rasmda yo'q edi?", opts: shuffle([a, ...sample(present, 3)]).map(cap), a: cap(a) }); }
+  Q.push({ q: 'Rasmda nechta narsa bor edi?', opts: nums(sc.length).map(String), a: String(sc.length), t: 'count' });
+  sample(sc, 3).forEach(o => Q.push({ q: `${cap(o.k)} qanday rangda edi?`, opts: opt4(Z.COLORS[o.col].n, Z.COLORS.map(c => c.n)), a: Z.COLORS[o.col].n, obj: o.k, t: 'color' }));
+  if (absent.length >= 3) { const a = pick(present); Q.push({ q: 'Bulardan qaysi biri rasmda bor edi?', opts: shuffle([a, ...sample(absent, 3)]).map(cap), a: cap(a), t: 'has' }); }
+  if (absent.length >= 1 && present.length >= 3) { const a = pick(absent); Q.push({ q: "Bulardan qaysi biri rasmda yo'q edi?", opts: shuffle([a, ...sample(present, 3)]).map(cap), a: cap(a), t: 'has' }); }
   const ci = pick(Z.COLORS.map((c, i) => i)), cnt = sc.filter(o => o.col == ci).length;
-  Q.push({ q: `Nechta ${Z.COLORS[ci].n} narsa bor edi?`, opts: nums(cnt).map(String), a: String(cnt) });
-  sample(CORN, 2).forEach(([cell, nm]) => { const o = sc.find(q => q.cell == cell), a = o ? cap(o.k) : "Bo'sh edi"; Q.push({ q: `${cap(nm)} katakda nima bor edi?`, opts: shuffle([a, ...sample([...present.map(cap), "Bo'sh edi"].filter(x => x != a), 3)]), a }); });
-  sample(sc, 2).forEach(o => Q.push({ q: `${cap(o.k)} qaysi qatorda edi?`, opts: ROWN.map(cap), a: cap(ROWN[Math.floor(o.cell / 4)]), keep: 1 }));
+  Q.push({ q: `Nechta ${Z.COLORS[ci].n} narsa bor edi?`, opts: nums(cnt).map(String), a: String(cnt), t: 'count' });
+  sample(CORN, 2).forEach(([cell, nm]) => { const o = sc.find(q => q.cell == cell), a = o ? cap(o.k) : "Bo'sh edi"; Q.push({ q: `${cap(nm)} katakda nima bor edi?`, opts: shuffle([a, ...sample([...present.map(cap), "Bo'sh edi"].filter(x => x != a), 3)]), a, t: 'pos' }); });
+  sample(sc, 2).forEach(o => Q.push({ q: `${cap(o.k)} qaysi qatorda edi?`, opts: ROWN.map(cap), a: cap(ROWN[Math.floor(o.cell / 4)]), keep: 1, t: 'pos' }));
   const nc = Z.COLORS.filter((c, i) => !sc.some(o => o.col == i));
-  if (nc.length) { const a = pick(nc).n, have = [...new Set(sc.map(o => Z.COLORS[o.col].n))]; if (have.length >= 3) Q.push({ q: "Qaysi rangdagi narsa umuman yo'q edi?", opts: shuffle([a, ...sample(have, 3)]), a }); }
+  if (nc.length) { const a = pick(nc).n, have = [...new Set(sc.map(o => Z.COLORS[o.col].n))]; if (have.length >= 3) Q.push({ q: "Qaysi rangdagi narsa umuman yo'q edi?", opts: shuffle([a, ...sample(have, 3)]), a, t: 'color' }); }
   const first = Q.shift();
   return [first, ...shuffle(Q)].slice(0, count);
 };
@@ -72,25 +72,25 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 Z.cap = cap;
 
 /* "Nima o'zgardi?": 3 changes */
-Z.changeScene = (sc) => {
-  const next = sc.map(o => ({ ...o })), changed = new Set(), used = new Set(sc.map(o => o.k));
-  const kinds = shuffle(['color', 'swap', 'remove', 'add', 'color', 'swap']);
-  for (const kd of kinds) {
-    if (changed.size >= 3) break;
+Z.changeScene = (sc, want = 3) => {
+  const next = sc.map(o => ({ ...o })), changed = new Set(), used = new Set(sc.map(o => o.k)), kinds = [], POOL = Z.ALL_OBJ || Z.OBJ_NAMES;
+  const order = shuffle(['color', 'swap', 'remove', 'add', 'color', 'swap', 'add', 'remove', 'color', 'swap']);
+  for (let pass = 0; pass < 3 && changed.size < want; pass++) for (const kd of order) {
+    if (changed.size >= want) break;
     if (kd == 'color' || kd == 'swap' || kd == 'remove') {
       const cand = next.filter(o => !changed.has(o.cell)); if (!cand.length) continue;
       const o = pick(cand);
       if (kd == 'color') { let c; do c = R(Z.COLORS.length); while (c == o.col); o.col = c; }
-      if (kd == 'swap') { const free = Z.OBJ_NAMES.filter(k => !used.has(k)); if (!free.length) continue; o.k = pick(free); used.add(o.k); }
+      if (kd == 'swap') { const free = POOL.filter(k => !used.has(k)); if (!free.length) continue; o.k = pick(free); used.add(o.k); }
       if (kd == 'remove') { if (next.length <= 6) continue; next.splice(next.indexOf(o), 1); }
-      changed.add(o.cell);
+      changed.add(o.cell); kinds.push({ cell: o.cell, t: kd });
     } else {
-      const empty = [...Array(12).keys()].filter(c => !next.some(o => o.cell == c) && !changed.has(c)); const free = Z.OBJ_NAMES.filter(k => !used.has(k));
+      const empty = [...Array(12).keys()].filter(c => !next.some(o => o.cell == c) && !changed.has(c)); const free = POOL.filter(k => !used.has(k));
       if (!empty.length || !free.length) continue;
-      const c = pick(empty), k = pick(free); used.add(k); next.push({ cell: c, k, col: R(Z.COLORS.length), rot: R(30) - 15 }); changed.add(c);
+      const c = pick(empty), k = pick(free); used.add(k); next.push({ cell: c, k, col: R(Z.COLORS.length), rot: R(30) - 15 }); changed.add(c); kinds.push({ cell: c, t: 'add' });
     }
   }
-  return { next, changed: [...changed] };
+  return { next, changed: [...changed], kinds };
 };
 
 /* Person figure */
@@ -186,7 +186,15 @@ Z.sudoku = (givens) => {
   const ok = (b, i, v) => { const r = Math.floor(i / 9), c = i % 9, br = r - r % 3, bc = c - c % 3; for (let k = 0; k < 9; k++) { if (b[r * 9 + k] == v || b[k * 9 + c] == v || b[(br + Math.floor(k / 3)) * 9 + bc + k % 3] == v) return false; } return true; };
   const fill = (b, i = 0) => { if (i == 81) return true; for (const v of shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9])) if (ok(b, i, v)) { b[i] = v; if (fill(b, i + 1)) return true; b[i] = 0; } return false; };
   fill(g); const sol = g.slice(), p = g.slice();
-  const count = (b, lim) => { const i = b.indexOf(0); if (i < 0) return 1; let n = 0; for (let v = 1; v <= 9 && n < lim; v++) if (ok(b, i, v)) { b[i] = v; n += count(b, lim - n); b[i] = 0; } return n; };
+  // solution counter: picks the empty cell with the fewest candidates first (fast even with few givens)
+  const cand = (b, i) => { const r = Math.floor(i / 9), c = i % 9, br = r - r % 3, bc = c - c % 3; let m = 0; for (let k = 0; k < 9; k++) { m |= 1 << b[r * 9 + k]; m |= 1 << b[k * 9 + c]; m |= 1 << b[(br + Math.floor(k / 3)) * 9 + bc + k % 3]; } return ~m & 0x3FE; };
+  const count = (b, lim) => {
+    let best = -1, bm = 0, bc = 10;
+    for (let i = 0; i < 81; i++) if (!b[i]) { const m = cand(b, i); let c = 0; for (let x = m; x; x &= x - 1) c++; if (c < bc) { bc = c; best = i; bm = m; if (c < 2) break; } }
+    if (best < 0) return 1; if (!bc) return 0;
+    let n = 0; for (let v = 1; v <= 9 && n < lim; v++) if (bm & (1 << v)) { b[best] = v; n += count(b, lim - n); b[best] = 0; }
+    return n;
+  };
   let filled = 81;
   for (const i of shuffle([...Array(81).keys()])) {
     if (filled <= givens) break;

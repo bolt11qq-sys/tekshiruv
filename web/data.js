@@ -15,19 +15,19 @@ Z.TOPICS = [
 Z.WEEKS = [
   null,
   { n: 1, title: 'Diqqat', stage: 1, col: '#3DE8C3',
-    daily: "10 daqiqa nafasni 1 dan 10 gacha sanang, chalg'isangiz 1 dan boshlang. So'ng 5 daqiqa bitta buyumga qarab, uni ichingizda batafsil tasvirlang.",
-    test: "15 daqiqa nafas sanash, chalg'ishlar soni yoziladi.", sign: "Chalg'ishlar soni 1-kundagidan kam.",
+    daily: "10 daqiqa nafas sanash: har nafasda tugmani bosasiz, 9-nafasda boshqa tugmani. Ilova adashishni o'zi sanaydi. So'ng 5 daqiqa bitta buyumni ichingizda batafsil tasvirlang.",
+    test: "15 daqiqa nafas sanash. To'g'ri aylanalar va xatolar ilova tomonidan sanaladi.", sign: "To'g'ri aylanalar ulushi 1-kundagidan yuqori, xatolar kam.",
     drill: () => 'breathDescribe', testDrill: 'breath15', short: 'Nafas sanash va buyumni tasvirlash' },
   { n: 2, title: 'Kuzatish: narsalar', stage: 1, col: '#6CC7FF',
-    daily: "Bitta buyum yoki joyga 2 daqiqa qarang. Keyin qaramasdan 15 ta detal yozing va solishtiring. Har kuni boshqa joy tanlang.",
+    daily: "Bitta buyum yoki joyga 2 daqiqa qarang (xohlasangiz, oldin suratga oling). Keyin qaramasdan 15 ta detal yozing va har birini to'g'ri yoki noto'g'ri deb belgilang.",
     test: "Notanish rasmni 30 soniya ko'rasiz, keyin u haqida 10 ta savolga javob berasiz.", sign: "15 detaldan ko'prog'i to'g'ri, rang va son kabi aniq detallar ko'payadi.",
     drill: () => 'look', alt: 'scene', testDrill: 'sceneTest', short: "2 daqiqa qarab, 15 detal yozish" },
   { n: 3, title: "Xotira: bog'lash", stage: 1, col: '#B9A2FF',
-    daily: "15 ta tasodifiy so'zni bitta g'alati, kulgili hikoyaga bog'lab yodlang. 1 soatdan keyin yodingizdan yozasiz.",
+    daily: "So'zlarni bitta g'alati, kulgili hikoyaga bog'lab yodlang (15 tadan boshlanadi, natijaga qarab o'zgaradi). 1 soatdan, keyin 1, 3 va 7 kundan keyin eslaysiz.",
     test: "20 ta so'z, 3 daqiqa yodlash. Darhol va ertasi kuni ham tekshiriladi.", sign: "Ertasi kuni ham 15 tadan ko'pini eslaysiz.",
     drill: () => 'link15', testDrill: 'words20', short: "15 so'zni hikoyaga bog'lash" },
   { n: 4, title: 'Xotira saroyi', stage: 1, col: '#B9A2FF',
-    daily: "Uyingizdagi yo'lda 10 ta aniq joy tanlang. Har kuni shu joylarga yangi narsalarni tasavvurda qo'yib, keyin yo'l bo'ylab \"yurib\" eslang. Hafta oxiriga 20 joygacha kengaytiring.",
+    daily: "Uyingizdagi yo'lda aniq joylar tanlang. Har kuni shu joylarga yangi narsalarni tasavvurda qo'yib, yo'l bo'ylab \"yurib\" eslang. Ilova 10 joydan boshlaydi va natijangizga qarab 20 tagacha oshiradi.",
     test: "20 ta xarid ro'yxatini saroyga joylaysiz: darhol va 24 soatdan keyin yozasiz.", sign: "Tartibni ham, teskari tartibni ham ayta olasiz.",
     drill: d => d >= 4 ? 'palace20' : d >= 2 ? 'palace15' : 'palace10', testDrill: 'palaceTest', short: 'Uydagi 10-20 joyga narsa joylash' },
   { n: 5, title: 'Kuzatish: odamlar', stage: 1, col: '#6CC7FF',
@@ -36,15 +36,15 @@ Z.WEEKS = [
     drill: () => 'people', alt: 'person', testDrill: 'changed', short: "Ovozsiz sahnadan 10 detal" },
   { n: 6, title: 'Chuqur diqqat', stage: 1, col: '#3DE8C3',
     daily: "Telefonni chetga qo'ying va 20 daqiqa bitta qiyin ish ustida ishlang: qiyin Sudoku yoki og'ir matn. Har chalg'iganingizda tugmani bosib, ishga qayting.",
-    test: "25 daqiqa uzluksiz ish, chalg'ishlar soni yoziladi.", sign: "Chalg'ishlar kamayadi, 25 daqiqa qiyin tuyulmaydi.",
+    test: "25 daqiqa uzluksiz ish. Chalg'ishlar va \"xayolingiz ishdamidi?\" tekshiruvlari yoziladi.", sign: "Chalg'ishlar kamayadi, 25 daqiqa qiyin tuyulmaydi.",
     drill: () => 'deep20', testDrill: 'deep25', short: '20 daqiqa bitta qiyin ish' },
   { n: 7, title: 'Raqamlar va yuzlar', stage: 1, col: '#FFC447',
-    daily: "Har raqamga shakl bering (1 qalam, 2 oqqush, 8 qor odam). Shu shakllar bilan 20 xonali sonni yodlang. Keyin 5 ta notanish odamning ismi va yuzini eslab qoling.",
+    daily: "Har raqamga shakl bering (1 qalam, 2 oqqush, 8 qor odam). Shu shakllar bilan uzun sonni yodlang (20 xonadan boshlanadi), keyin notanish odamlarning ismi va yuzini eslab qoling.",
     test: "30 xonali son, 5 daqiqa yodlash.", sign: "30 xonaning 25 tasidan ko'pi to'g'ri.",
     drill: () => 'digitsFaces', testDrill: 'digits30', short: "20 xonali son va 5 ta ism" },
   { n: 8, title: '1-bosqich yakuni', stage: 1, col: '#FF6F8E',
     daily: "Almashtirib boring: bir kun kuzatish, bir kun xotira saroyi, bir kun chuqur diqqat.",
-    test: "Boshlang'ich o'lchovni qaytadan qilasiz va 4-yanvardagi bilan solishtirasiz.", sign: "So'z, xona va diqqat o'lchovlarida aniq yaxshilanish.",
+    test: "Boshlang'ich o'lchovni qaytadan qilasiz va rejaning boshidagi natija bilan solishtirasiz.", sign: "So'z, xona va diqqat o'lchovlarida aniq yaxshilanish.",
     drill: d => ['scene', 'palace20', 'deep20'][d % 3], testDrill: 'base8', short: "Almashtirib mashq, qayta o'lchov" }
 ];
 
@@ -70,14 +70,18 @@ Z.DRILLS = {
   digits20: { t: 'Raqam xotirasi', s: '20 xona', ic: 'hash' },
   digits30: { t: 'Raqam xotirasi', s: '30 xona, 5 daqiqa', ic: 'hash' },
   faces5: { t: 'Yuz va ismlar', s: '5 kishi', ic: 'user' },
-  sudoku: { t: 'Sudoku', s: "o'rtacha", ic: 'grid' },
+  sudoku: { t: 'Sudoku', s: "darajaga qarab", ic: 'grid' },
   sudokuHard: { t: 'Sudoku', s: 'qiyin', ic: 'grid' },
   math10: { t: "Og'zaki hisob", s: "10 ta ko'paytirish", ic: 'hash' },
   base0: { t: "Boshlang'ich o'lchov", s: '5 qism', ic: 'flask' },
-  base8: { t: "8-hafta o'lchovi", s: '5 qism', ic: 'flask' }
+  base8: { t: "8-hafta o'lchovi", s: '5 qism', ic: 'flask' },
+  roomScene: { t: 'Xona kuzatuvi', s: "16-30 narsa, tanib olish", ic: 'eye' },
+  roomBase: { t: 'Xona kuzatuvi', s: '24 narsa, 1 daqiqa', ic: 'eye' },
+  room: { t: 'Xona kuzatuvi', s: '1 daqiqa qarash', ic: 'eye' },
+  order: { t: 'Ketma-ketlik', s: "narsalar tartibini eslash", ic: 'link' }
 };
 
-Z.FREE = ['scene', 'person', 'link15', 'palace10', 'digits20', 'faces5', 'sudoku', 'math10', 'breath10', 'deep20', 'changed'];
+Z.FREE = ['scene', 'roomScene', 'person', 'changed', 'order', 'link15', 'palace10', 'digits20', 'faces5', 'sudoku', 'math10', 'breath10', 'deep20'];
 
 Z.WORDS = ("choynak daryo qalam tulki kalit oyna bulut non soat arqon gilam tog' qo'ng'iroq olma eshik chiroq baliq kitob tuz yelkan " +
   "anor qovun tarvuz uzum shaftoli o'rik behi yong'oq sabzi piyoz sholg'om karam qalampir limon banan " +

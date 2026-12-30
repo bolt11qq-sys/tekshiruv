@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -12,6 +13,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -24,9 +26,13 @@ import android.webkit.WebViewClient
  *  - keepAwake(bool): taymer paytida ekran o'chmasin
  *  - vibrate(ms): titrash
  *  - openUrl(url): havolani telefon brauzerida ochish
+ *  - setReminder(soat, daqiqa) / cancelReminder(): kunlik eslatma
+ * Surat tanlash (kuzatish mashqida tekshirish uchun) WebChromeClient orqali; surat telefonda qoladi.
  */
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private var fileCb: ValueCallback<Array<Uri>>? = null
+    private val pickReq = 7301
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,10 +58,33 @@ class MainActivity : Activity() {
                 return true
             }
         }
-        web.webChromeClient = WebChromeClient()
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                fileCb?.onReceiveValue(null)
+                fileCb = cb
+                return try {
+                    val pick = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+                    startActivityForResult(Intent.createChooser(pick, "Surat tanlang"), pickReq)
+                    true
+                } catch (e: Exception) {
+                    fileCb = null
+                    false
+                }
+            }
+        }
         web.addJavascriptInterface(Bridge(), "Android")
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
         else web.loadUrl("file:///android_asset/index.html")
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != pickReq) return
+        val uri = if (resultCode == RESULT_OK) data?.data else null
+        fileCb?.onReceiveValue(if (uri != null) arrayOf(uri) else null)
+        fileCb = null
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -103,5 +132,16 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun openUrl(url: String) = runOnUiThread { openExternal(url) }
+
+        @JavascriptInterface
+        fun setReminder(hour: Int, minute: Int) = runOnUiThread {
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 7302)
+            }
+            Reminder.set(this@MainActivity, hour, minute)
+        }
+
+        @JavascriptInterface
+        fun cancelReminder() = runOnUiThread { Reminder.cancel(this@MainActivity) }
     }
 }

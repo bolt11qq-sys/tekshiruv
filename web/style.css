@@ -8,7 +8,7 @@
 :root{
   --night:#130C30;--deep:#0C0722;--surf:#1E1448;--raise:#2A1D63;--edge:rgba(196,178,255,.14);
   --iris:#3DE8C3;--lilac:#B9A2FF;--honey:#FFC447;--honey2:#F59E1B;--rose:#FF6F8E;--sky:#6CC7FF;
-  --ink:#F5F1FF;--sub:#ABA0D6;--mut:#7A6EAA;
+  --ink:#F5F1FF;--sub:#ABA0D6;--mut:#9D92CC;
   --disp:Unb,"Arial Black",system-ui,sans-serif;--body:Man,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --spring:cubic-bezier(.34,1.56,.64,1);--out:cubic-bezier(.16,1,.3,1);
   color-scheme:dark
@@ -201,7 +201,7 @@ h2.disp{font-size:21px}
 .teaser{width:100%;text-align:left}
 .teaser.lb:active,.wcard:active,.fcard:active,.bcard:active,.stp:active,.tl:active{transform:scale(.98)}
 .teaser .ic img,.ic img{width:42px;height:42px;object-fit:contain}
-.bd.miss i{color:#4E4380;box-shadow:inset 0 0 0 2px rgba(196,178,255,.08)}
+.bd.miss i{color:var(--mut);box-shadow:inset 0 0 0 2px rgba(196,178,255,.08)}
 .bd i svg{width:18px;height:18px}
 .eye.sleepy .lid{animation:none;transform:scaleY(.12)}
 .eye.sleepy .fibers{animation-duration:120s}
@@ -829,3 +829,27 @@ img.logo{width:44px;height:44px;border-radius:12px;object-fit:cover}
 .bh b{font-family:var(--disp);font-size:13px;white-space:nowrap}
 .ln .del{flex:none}
 .toast{pointer-events:none;white-space:normal;text-align:center;width:max-content}
+
+/* Bugun: "Qo'shimcha" bo'limi va band kun rejimi */
+.morebtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:22px;padding:16px 18px;border-radius:20px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--edge);text-align:left;color:var(--ink)}
+.morebtn b{display:block;font-weight:800}
+.morebtn>div{flex:1}
+.morebtn>svg{flex:none;color:var(--sub);transition:transform .25s var(--out)}
+.morebtn[aria-expanded=true]>svg{transform:rotate(90deg)}
+.more[hidden]{display:none}
+.busyrow{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 14px;border-radius:18px;background:rgba(255,196,71,.08);box-shadow:inset 0 0 0 1px rgba(255,196,71,.22)}
+.busyrow>div{flex:1}
+.busyrow b{font-weight:800}
+.busyrow .chipbtn{flex:none;margin:0}
+/* xira matn eng och binafsha fonda ham o'qilsin */
+.bcard,.hero2,.pbox,.wcard.now,.focus,.pend.due{--mut:#B9AFE0}
+.bd.rest i{color:var(--sky);box-shadow:inset 0 0 0 2px rgba(108,199,255,.45)}
+.restnote{margin:12px 4px 0;text-align:center;font-size:14px;color:var(--sky)}
+.fold{margin-top:12px}
+.fold summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 18px;border-radius:20px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--edge);cursor:pointer;list-style:none}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary>div{flex:1}
+.fold summary b{display:block;font-weight:800}
+.fold summary svg{flex:none;color:var(--sub);transition:transform .25s var(--out)}
+.fold[open] summary svg{transform:rotate(90deg)}
+.fold summary:focus-visible{outline:3px solid var(--lilac);outline-offset:3px}

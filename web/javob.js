@@ -37,7 +37,7 @@ R.xPause = (P, c) => {
   const L = Z.lvl('pause', c), st = L.step, lim = st.lim || 0, fuN = st.fu || 0;
   const pool = st.q == 'mix' ? [...Q.tough, ...Q.work, ...Q.opinion] : Q[st.q] || Q.easy, qs = pick(pool, 6);
   const fuAt = new Set(fuN ? Z.sample([0, 1, 2, 3, 4, 5], fuN == 2 ? 4 : 2) : []);
-  let mic = null; P.cleanup(() => { if (mic) mic.stop(); });
+  let mic = null, gone = false; P.cleanup(() => { gone = true; if (mic) mic.stop(); });
   P.title(c.kick || "Xarakter yo'li", "O'ylab javob");
   P.busy = () => false;
   P.set(Z.dIntro('i-taymer', 'pause', `${qs.length} ta savol. Har birini o'qing, keyin 2-4 soniya o'ylab, ovoz chiqarib javob bering.${fuN ? ' Ba\'zi javoblaringizga suhbatdosh qayta savol beradi.' : ''}${lim ? ` Har javobga ${lim} soniya.` : ''} Mikrofon yoqilsa, ilova javob qachon boshlanganini ovozingizdan aniqlaydi.`, 'Boshlash', L,
@@ -46,7 +46,7 @@ R.xPause = (P, c) => {
     $('#go', el).onclick = async () => {
       P.busy = () => true;
       const mcb = $('#mc', el);
-      if (mcb && mcb.checked && Z.micStart) { P.set('<p class="sub center">Mikrofon tayyorlanmoqda...</p>'); mic = await Z.micStart(); if (!mic) Z.toast("Mikrofon ochilmadi, tugmalar bilan davom etamiz"); }
+      if (mcb && mcb.checked && Z.micStart) { P.set('<p class="sub center">Mikrofon tayyorlanmoqda...</p>'); mic = await Z.micStart(); if (gone) { if (mic) mic.stop(); return; } if (!mic) Z.toast("Mikrofon ochilmadi, tugmalar bilan davom etamiz"); }
       ask(0, null);
     };
   });

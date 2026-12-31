@@ -14,7 +14,7 @@ const low = s => String(s || '').toLowerCase().replace(/[’ʻʼ`‘]/g, "'");
 const W = a => new RegExp("(^|[^a-z'])(" + a.join('|') + ")", 'i');
 const CATS = [
   ['rang', 'rang', W(['qizil', "ko'k", 'yashil', 'sariq', "oq(?![a-z'])", 'qora', 'kulrang', 'jigarrang', 'pushti', 'binafsha', 'zangori', 'moviy', "to'q(?![a-z'])", "och(?![a-z'])", 'kumush', 'oltin', 'rang', 'olovrang', 'qizg'])],
-  ['son', 'son', W(['\\d', 'bir', 'ikki', 'uch', "to'rt", 'besh', 'olti', 'yetti', 'sakkiz', "to'qqiz", "o'n", 'yigirma', 'juft', 'dona', 'bitta', 'ikkita', 'uchta', 'bir nechta'])],
+  ['son', 'son', W(['\\d', 'bir', 'ikki', 'uch(?!un|bur|qun|oq)', "to'rt(?!bur)", 'besh', 'olti(?!n)', 'yetti', 'sakkiz', "to'qqiz", "o'n(?!g)", 'yigirma', 'juft', 'dona', 'bitta', 'ikkita', 'uchta', 'bir nechta'])],
   ['joy', 'joy', W(['chap', "o'ng", 'yuqori', 'past', 'tepa', 'ust', 'ost', 'tag', "yon(?!g')", 'orqa', 'old', "o'rta", 'burchak', 'chet', 'ichida', 'tashqari', 'orasida', 'qarshi'])],
   ['shakl', 'shakl', W(['katta', 'kichik', 'uzun', 'qisqa', 'dumaloq', "to'rtburchak", 'uchburchak', 'keng', "tor(?![a-z'])", 'baland', "yo'g'on", 'ingichka', 'egri', 'yassi', 'kvadrat', 'doira', 'oval'])],
   ['material', 'material', W(["yog'och", 'temir', 'metall', 'plastik', 'shisha', "qog'oz", 'karton', 'mato', 'charm', 'tosh', 'yaltiroq', 'xira', 'silliq', "g'adir", 'yumshoq', 'qattiq', 'chinni', 'sopol'])],

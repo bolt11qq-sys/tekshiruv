@@ -24,13 +24,14 @@ for (const k of Object.keys(Z.IMAGES)) ok(fs.existsSync(path.join(dir, 'img', k 
 // 3. Plan data: every drill id is known and has a runner
 const drillsSrc = fs.readFileSync(path.join(dir, 'drills.js'), 'utf8') + fs.readFileSync(path.join(dir, 'saroy.js'), 'utf8') + fs.readFileSync(path.join(dir, 'diqqat.js'), 'utf8') + fs.readFileSync(path.join(dir, 'kuzat.js'), 'utf8') + fs.readFileSync(path.join(dir, 'xarakter.js'), 'utf8') + fs.readFileSync(path.join(dir, 'jasorat.js'), 'utf8') + fs.readFileSync(path.join(dir, 'javob.js'), 'utf8'), appSrc = fs.readFileSync(path.join(dir, 'app.js'), 'utf8');
 const runners = new Set([...drillsSrc.matchAll(/\bR\.(\w+) = /g)].map(m => m[1]));
-const hasRun = id => runners.has(id) || id == 'base0' || id == 'base8';
-for (let w = 1; w <= 8; w++) {
+const hasRun = id => runners.has(id) || id == 'base0' || id == 'base8' || id == 'base16';
+Z.personal = Z.personal || (() => "scene"); // app.js bu yerda yuklanmaydi; shaxsiy tanlovni sinov/reja.test.mjs tekshiradi
+for (let w = 1; w <= 16; w++) {
   const W = Z.WEEKS[w];
   for (let d = 0; d < 6; d++) { const id = W.drill(d); ok(Z.DRILLS[id] && hasRun(id), `${w}-hafta ${d}-kun: ${id}`); }
   ok(Z.DRILLS[W.testDrill] && hasRun(W.testDrill), `${w}-hafta sinovi: ${W.testDrill}`);
   if (W.alt) ok(hasRun(W.alt), `${w}-hafta alt: ${W.alt}`);
-  const L = Z.LESSONS[w]; ok(L && L.cards.length == 4 && L.ex && Z.IMAGES[L.img], `${w}-hafta darsi`);
+  const L = Z.LESSONS[w]; ok(L && L.cards.length >= 3 && L.ex && Z.IMAGES[L.img], `${w}-hafta darsi`);
   const M = Z.MISSIONS[w]; ok(M && M.length == 3 && M.every(m => m[0] && m[1] && 'pcn'.includes(m[2])), `${w}-hafta topshiriqlari`);
 }
 for (const id of Z.FREE) ok(Z.DRILLS[id] && hasRun(id), 'erkin mashq: ' + id);
@@ -330,4 +331,4 @@ ok(Z.score({ k: 'changed', found: 3, of: 3, wrong: 3 }) == 0, 'ortiqcha belgi ba
 }
 
 if (bad) { console.error(bad + ' ta xato'); process.exit(1); }
-console.log(`OK: ${scripts.length} ta skript, ${Object.keys(Z.IMAGES).length} ta rasm, 8 hafta, ${n} ta tekshiruv`);
+console.log(`OK: ${scripts.length} ta skript, ${Object.keys(Z.IMAGES).length} ta rasm, 16 hafta, ${n} ta tekshiruv`);

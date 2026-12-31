@@ -1,0 +1,11 @@
+import { sl, c, ev, load, reset, P, T, ok, end } from './lib.mjs';
+const w=`const w=ms=>new Promise(r=>setTimeout(r,ms)),q=s=>document.querySelector('#view .scr:last-child '+s);`;
+await load(T);await reset();
+await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+await load(T);
+ok('folded',await ev(w+`return q('#morebox').hidden&&!!q('#more')&&q('.trail').children.length==3`));
+ok('unfold persists',await ev(w+`q('#more').click();const a=!q('#morebox').hidden;q('[data-xl]').click();await w(100);return a&&!q('#morebox').hidden&&q('#more').innerText.includes('1/3')||q('#more').innerText`));
+ok('busy on',await ev(w+`q('[data-busy]').click();await w(100);const t=q('.trail').innerText;return t.includes('Bilim, 3 daqiqa')&&t.includes('3 daqiqa')&&q('[data-busy]').textContent=="To'liq reja"||t`));
+ok('busy timer 3 min',await ev(w+`q('[data-act=bilim]').click();document.querySelector('#t10').click();const t=document.querySelector('#mc').textContent;Z.closeSheet(true);return t=='03:00'||t`));
+ok('busy drill counts for streak',await ev(w+`q('[data-start]').click();await w(500);const t=q('#clock').textContent;q('#runbtn').click();await w(300);q('#bn').click();q('#endbtn').click();document.querySelector('[data-yes]').click();await w(500);const d=Z.S().days['2027-01-05'];Z.home();await w(700);return t=='03:00'&&d.c.m&&d.res[0].d=='breath3'&&q('#streak').textContent=='1'&&!q('[data-busy]')||[t,d]`));
+await end();

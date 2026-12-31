@@ -102,14 +102,16 @@ Z.makePerson = () => ({
   glasses: pick(["yo'q", 'dumaloq', "to'rtburchak"]), shirt: R(6), pat: pick(['oddiy', "yo'l-yo'l", 'nuqtali']),
   pants: R(4), shoes: R(6), bag: pick(["yo'q", 'bor']), watch: pick(["yo'q", 'bor']), hold: pick(['hech narsa', 'kitob', 'telefon', 'gul', 'soyabon'])
 });
+let patN = 0;
 Z.personSvg = p => {
+  const pid = 'pp' + (++patN); // unique per figure: several people share one page
   const sk = SKIN[p.skin], hc = HAIRC[p.hair].c, sh = Z.COLORS[p.shirt].c, pc = PANTS[p.pants].c, so = Z.COLORS[p.shoes].c;
-  let s = `<svg viewBox="0 0 200 300" class="person"><defs><pattern id="pp" width="12" height="12" patternUnits="userSpaceOnUse">${p.pat == "yo'l-yo'l" ? `<rect width="12" height="5" fill="#fff" opacity=".55"/>` : p.pat == 'nuqtali' ? `<circle cx="6" cy="6" r="2.4" fill="#fff" opacity=".7"/>` : ''}</pattern></defs>`;
+  let s = `<svg viewBox="0 0 200 300" class="person"><defs><pattern id="${pid}" width="12" height="12" patternUnits="userSpaceOnUse">${p.pat == "yo'l-yo'l" ? `<rect width="12" height="5" fill="#fff" opacity=".55"/>` : p.pat == 'nuqtali' ? `<circle cx="6" cy="6" r="2.4" fill="#fff" opacity=".7"/>` : ''}</pattern></defs>`;
   s += `<ellipse cx="100" cy="290" rx="60" ry="7" fill="#000" opacity=".25"/>`;
   s += `<rect x="72" y="190" width="24" height="86" rx="10" fill="${pc}"/><rect x="104" y="190" width="24" height="86" rx="10" fill="${pc}"/>`;
   s += `<rect x="62" y="270" width="36" height="16" rx="8" fill="${so}"/><rect x="102" y="270" width="36" height="16" rx="8" fill="${so}"/>`;
   if (p.bag == 'bor') s += `<path d="M70 104L134 190" stroke="#5A3A22" stroke-width="5"/><rect x="124" y="176" width="34" height="28" rx="7" fill="#8A5A36"/>`;
-  s += `<rect x="64" y="100" width="72" height="100" rx="22" fill="${sh}"/><rect x="64" y="100" width="72" height="100" rx="22" fill="url(#pp)"/>`;
+  s += `<rect x="64" y="100" width="72" height="100" rx="22" fill="${sh}"/><rect x="64" y="100" width="72" height="100" rx="22" fill="url(#${pid})"/>`;
   s += `<rect x="40" y="108" width="22" height="80" rx="11" fill="${sh}"/><rect x="138" y="108" width="22" height="80" rx="11" fill="${sh}"/>`;
   s += `<circle cx="51" cy="192" r="11" fill="${sk}"/><circle cx="149" cy="192" r="11" fill="${sk}"/>`;
   if (p.watch == 'bor') s += `<rect x="40" y="176" width="22" height="9" rx="3" fill="#FFC447"/>`;
@@ -154,9 +156,10 @@ Z.makeFaces = n => {
   const out = [], seen = new Set();
   const names = sample(Z.NAMES, n);
   while (out.length < n) {
-    const f = { skin: R(4), hair: R(4), style: R(5), glasses: R(3), beard: R(3), bg: out.length % BGF.length, brow: R(2) };
+    const name = names[out.length], woman = Z.NAMES.indexOf(name) >= Z.NAMES.indexOf('Aziza');
+    const f = { skin: R(4), hair: R(4), style: R(5), glasses: R(3), beard: woman ? 0 : R(3), bg: out.length % BGF.length, brow: R(2) };
     const key = [f.hair, f.style, f.glasses, f.beard].join();
-    if (seen.has(key)) continue; seen.add(key); f.name = names[out.length]; out.push(f);
+    if (seen.has(key)) continue; seen.add(key); f.name = name; out.push(f);
   }
   return out;
 };

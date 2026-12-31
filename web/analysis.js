@@ -175,7 +175,7 @@ function deep3(r) {
   const by = {}; (r.dists || []).forEach(d => { by[d.ty] = (by[d.ty] || 0) + 1; });
   const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
   let tip;
-  if (r.leave >= 2 || (r.dists || []).filter(d => d.ty == 'tel').length >= 2) tip = "Telefon eng katta xalaqit. Keyingi safar bildirishnomalarni o'chiring va telefonni yuzini pastga qo'ying, ilova ekranini yopmang.";
+  if (r.leave >= 2 || (r.dists || []).filter(d => d.ty == 'tel').length >= 2) tip = "Telefon eng katta xalaqit. Keyingi safar bildirishnomalarni o'chiring, telefonni qo'lga olmang va ilova ekranini yopmang.";
   else if (r.unaware > r.aware && r.unaware >= 2) tip = "Xayol ko'pincha bilinmasdan qochyapti. Har sahifa yoki har bosqich oxirida o'zingizga «hozir nima qilyapman?» deb savol bering.";
   else if (slump) tip = "Ikkinchi yarmida diqqat tushdi. Yarmida 1 daqiqa turib, cho'zilib oling yoki vaqtni darajaga qarab qisqartiring.";
   else if (top && top[0] == 'fikr' && top[1] >= 3) tip = "Fikrlar ko'p chalg'itdi. Boshlashdan oldin 2 daqiqa ichingizdagi hamma ishni qog'ozga yozib, «Keyinga» qutisini to'ldiring.";
@@ -293,6 +293,7 @@ A.no = r => {
   if (r.noMiss) L.push(`${r.noMiss} ta javobda aniq «yo'q» so'zi yo'q edi.`);
   if (r.exc) L.push(`Bahona so'zlari ${r.exc} marta (chunki, uzr, kechirasiz...).`);
   if (r.hedge) L.push(`Noaniq so'zlar ${r.hedge} marta (balki, ko'raman...). Ular «ha» bo'lishi mumkin deb o'ylatadi.`);
+  if (r.self) L.push(`${r.self} ta javob bahosini o'zingiz tuzatdingiz.`);
   if (r.pushes) L.push(`Qayta so'rashlarda ${r.held} / ${r.pushes} marta «yo'q» ni ushlab turdingiz.`);
   const tip = r.noMiss ? "Javobni «Yo'q,» so'zi bilan boshlang. Shunda boshqa so'zlar uni yumshatib yubormaydi." : r.hedge ? "«Balki» va «ko'raman» o'rniga aniq ayting: «Yo'q, qila olmayman.»" : r.exc ? "Sabab aytish shart emas. Bitta gap yetarli, xohlasangiz bitta muqobil qo'shing." : r.long ? "Javobni 10 so'zdan qisqa qiling." : "Yaxshi. Bugun hayotda bitta keraksiz so'rovga shu tarzda javob bering.";
   return { L, tip };
@@ -321,6 +322,7 @@ A.pressure = r => {
 A.talk = r => {
   const nm = { open: 'ochiq savol', para: 'qaytarish', feel: 'hisni nomlash' }, by = r.by || {};
   const L = [`Jami ${r.ok} / ${r.n} to'g'ri.`, 'Turlar bo\'yicha: ' + Object.entries(by).map(([k, [a, b]]) => `${nm[k]} ${a} / ${b}`).join(', ') + '.'];
+  if (r.self) L.push(`${r.self} ta javob bahosini o'zingiz tuzatdingiz.`);
   if (r.yesNo) L.push(`${r.yesNo} ta savol «-mi» bilan yopiq bo'lib qoldi.`);
   const w = Object.entries(by).map(([k, [a, b]]) => [k, a / b]).sort((a, b) => a[1] - b[1])[0];
   const tip = r.yesNo ? "«Yoqdimi?» o'rniga «Nimasi yoqdi?» deng. Savolni «qanday» yoki «nima» bilan boshlang." : w && w[1] < 1 && w[0] == 'para' ? "«Ya'ni ...» deb boshlang va suhbatdoshning asosiy so'zini qaytaring." : w && w[1] < 1 && w[0] == 'feel' ? "His so'zini qo'shing: xursand, xavotir, charchagan. Taxmin bo'lsa ham bo'ladi." : "Yaxshi. Bugun bitta haqiqiy suhbatda 3 ta ochiq savol bering.";

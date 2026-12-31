@@ -50,7 +50,7 @@ function timerDrill(P, o) {
   const probeGap = () => window.__PROBE_SEC ? window.__PROBE_SEC : rnd(120, 240);
   Q.next = probeGap();
   P.busy = () => started && left > 0;
-  const prevTap = prev && prev.cycles != null ? `${prev.cycles}` : '-';
+  const prevTap = prev && prev.cycles != null && prev.min == o.min ? `${prev.cycles}` : '-';
   const tapUI = `<div class="bct"><div class="counts"><div><span class="mut">To'g'ri aylana</span><b class="num" id="cyc" style="color:var(--iris)">0</b></div><div><span class="mut">Oldingi safar</span><b class="num">${prevTap}</b></div></div>
     <div class="bcbtns"><button class="bcn" id="bn" disabled>Nafas<small>1 dan 8 gacha</small></button><button class="bc9" id="b9" disabled>9<small>to'qqizinchi</small></button></div>
     <button class="linkbtn bclost" id="bl" disabled>Adashdim, 1 dan boshlayman</button></div>`;
@@ -93,8 +93,8 @@ function timerDrill(P, o) {
     rb.onclick = toggle;
     $('#endbtn', el).onclick = () => {
       if (!started) return P.back();
-      if (run) toggle();
-      Z.confirm('Hozir tugatasizmi?', `${Math.round((total - left) / 60)} daqiqa bajarildi. Natija shunday saqlanadi.`, 'Ha, tugatish', 'Davom etish', done);
+      const was = run; if (was) toggle();
+      Z.confirm('Hozir tugatasizmi?', `${Math.round((total - left) / 60)} daqiqa bajarildi. Natija shunday saqlanadi.`, 'Ha, tugatish', 'Davom etish', done, false, () => { if (was && !run && !ended) toggle(); });
     };
     const ripple = (btn, e) => {
       const r = btn.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, rp = document.createElement('span');
@@ -140,6 +140,7 @@ function breathOpts(min, then) {
 }
 const fin0 = P => r => P.finish(lvDone(r, null, Z.score(r)));
 R.breath10 = (P, c) => { P.title(c.kick || 'Diqqat', 'Nafas sanash'); timerDrill(P, breathOpts(10, fin0(P))); };
+R.breath3 = (P, c) => { P.title(c.kick || 'Diqqat', 'Nafas sanash, 3 daqiqa'); timerDrill(P, breathOpts(3, fin0(P))); };
 R.breath15 = (P, c) => { P.title(c.kick || '1-hafta sinovi', 'Nafas sanash, 15 daqiqa'); timerDrill(P, breathOpts(15, fin0(P))); };
 R.breathDescribe = (P, c) => {
   P.title(c.kick || '1-hafta, diqqat', 'Nafas sanash');
@@ -154,7 +155,7 @@ R.breathDescribe = (P, c) => {
 R.baseBreath = (P, c) => { P.title(c.kick, 'Diqqat, 10 daqiqa'); timerDrill(P, breathOpts(10, fin0(P))); };
 
 /* ---------- observe a real place or a silent video, checked line by line ---------- */
-const PRECISE = new RegExp("(^|[\\s,.;:(])(" + ["\\d", "bir", "ikki", "ikkita", "uch", "to'rt", "besh", "olti", "yetti", "sakkiz", "to'qqiz", "o'n",
+const PRECISE = new RegExp("(^|[\\s,.;:(])(" + ["\\d", "bir", "ikki", "ikkita", "uch(?!un|bur|qun|oq)", "to'rt(?!bur)", "besh", "olti(?!n)", "yetti", "sakkiz", "to'qqiz", "o'n(?!g)",
   "qizil", "ko'k", "yashil", "sariq", "oq", "qora", "kulrang", "jigarrang", "pushti", "binafsha", "zangori", "to'q", "och", "kumush", "oltin", "rangli",
   "chap", "o'ng", "yuqori", "past", "tepa", "ust", "ost", "yon", "orqa", "old", "o'rta", "burchak", "ichida", "tashqari"].join('|') + ")", 'i');
 const isPrecise = line => PRECISE.test(line.toLowerCase().replace(/[’ʻʼ`‘]/g, "'"));
@@ -447,7 +448,7 @@ R.words20 = (P, c) => {
   P.title(c.kick || '3-hafta sinovi', "So'z xotirasi");
   const items = Z.sample(Z.WORDS, 20);
   wordStudy(P, { items, limit: 180, intro: "20 ta so'z, 3 daqiqa yodlash. Keyin darhol yozasiz, ertaga yana bir bor tekshiriladi.", tip: "Hikoya usulidan foydalaning: so'zlarni bitta voqeaga bog'lang.",
-    then: () => Z.recallWords(P, items, 'Endi yozing', (ok, det) => { const id = Z.addPend({ kind: 'words', items, label: "3-hafta sinovi: ertangi tekshiruv", stages: [24], src: c }); const r = { k: 'words', n: 20, ok, items, ...det, pend: id }; P.finish(lvDone(r, null, ok / 20)); }) });
+    then: () => Z.recallWords(P, items, 'Endi yozing', (ok, det) => { const id = Z.addPend({ kind: 'words', items, label: `${c.kick || '3-hafta sinovi'}: ertangi tekshiruv`, stages: [24], src: c }); const r = { k: 'words', n: 20, ok, items, ...det, pend: id }; P.finish(lvDone(r, null, ok / 20)); }) });
 };
 R.baseWords = (P, c) => {
   P.title(c.kick, "So'z xotirasi");

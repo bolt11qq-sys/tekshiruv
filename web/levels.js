@@ -56,6 +56,7 @@ Z.lvUpdate = (key, p) => {
   } else { cur.up = 0; note = 'hold'; }
   cur.i = to;
   cur.hist = [...(cur.hist || []), { d: Z.today(), p: Math.round(p * 100) / 100, i: from }].slice(-60);
+  cur.t = Date.now();
   pr.lv[key] = cur;
   Z.save('profile');
   return { from, to, note, key, name: D.name, fromL: D.steps[from].label, toL: D.steps[to].label, max: D.steps.length };

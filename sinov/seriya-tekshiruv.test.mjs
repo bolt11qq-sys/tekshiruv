@@ -1,0 +1,26 @@
+import { sl, c, ev, load, reset, P, T, ok, end } from './lib.mjs';
+await load(T); await reset(); await load(T);
+const st = (today, days) => ev(`window.__TODAY='2027-01-${today}';const D=Z.S().days;for(const k in D)delete D[k];'${days}'.split(' ').filter(Boolean).forEach(d=>D['2027-01-'+d]={c:{m:true},res:[],ts:1});const i=Z.streakInfo();return [i.cur,i.best,[...i.rest].map(x=>x.slice(8)).join(),i.saved].join('|')`);
+const eq = async (n, a, b, x) => { const v = await st(a, b); ok(n, v === x || v); };
+await eq('uzluksiz', '07', '04 05 06 07', '4|4||false');
+await eq('bugun hali qilinmagan', '08', '04 05 06 07', '4|4||false');
+await eq('kecha dam: seriya saqlanadi', '09', '04 05 06 07', '4|4|08|true');
+await eq('damdan keyin davom', '09', '04 05 06 07 09', '5|5|08|false');
+await eq('ikki kun ketma-ket: uziladi', '10', '04 05 06 07', '0|4||false');
+await eq('7 kun ichida ikkinchi dam: uziladi', '11', '04 05 07 08 09 11', '1|5|06|false');
+await eq('7 kundan keyin yana dam mumkin', '14', '04 05 07 08 09 10 11 12 14', '9|9|06,13|false');
+await eq('boshlanmagan', '06', '', '0|0||false');
+ok('dam kuni ekranda', await ev(`window.__TODAY='2027-01-09';const D=Z.S().days;for(const k in D)delete D[k];['05','06','07'].forEach(d=>D['2027-01-'+d]={c:{m:true},res:[],ts:1});Z.home();const e=document.querySelector('#view .scr:last-child');return e.querySelectorAll('.bd.rest').length==1&&e.innerText.includes('3 kunlik seriya saqlandi')`));
+ok("rad etish: to'g'ri", await ev(`const g=["Yo'q, bu safar qila olmayman.","Yoq","Yo‘q, rozi emasman","Kechirasiz, bera olmayman","Bormayman","Kerakmas, rahmat","Yo'q, vaqtim yo'q"];const r=g.filter(x=>!Z.noCheck(x).good);return !r.length||r`));
+ok("rad etish: noto'g'ri", await ev(`const b=["Muammo yo'q, boraman","Mayli","Ha, albatta","Yo'q demayman","Qarshi emasman","Xo'p, lekin oxirgi marta","Balki, ko'raman","Yo'q, balki keyinroq","Gap yo'q, qilaman"];const r=b.filter(x=>Z.noCheck(x).good);return !r.length||r`));
+ok('ochiq savol', await ev(`const f=q=>Z.talkCheck('open',q,'').ok;const g=["Bu qanday boshlandi?","Nimasi yoqdi","Hech kim yordam bermadimi, keyin nima qildingiz?"].slice(0,2),b=["Nimadir bo'lgandir","Hech qachon bormaganman","Qanday yaxshi!","Yoqdimi?","Qandaydir ish"];const r=[g.filter(x=>!f(x)),b.filter(f)];return !r.flat().length||r`));
+ok('qaytarish', await ev(`const B="Kecha yangi ishga kirdim.",f=q=>Z.talkCheck('para',q,B).ok;return f("Ya'ni siz yangi ish boshladingiz")&&f("Demak, kecha yangi ishga kirdingiz")&&!f("Ya'ni kecha yangi ishga kirdim")&&!f("Yaxshi bo'libdi")`));
+ok('his', await ev(`const f=(q,b)=>Z.talkCheck('feel',q,b).ok,G="Imtihondan yaxshi baho oldim.",M="Mashinam yana buzildi.",K="Kecha yangi ishga kirdim.";return [f("Xursand bo'lgandirsiz",G),!f("Xafa bo'lgandirsiz",G),f("Asabiylashgandirsiz",M),!f("Bundan xursandsiz shekilli",M),f("Hayajondasiz shekilli",K),!f("Men ham xursandman",K),f("Xafa bo'lmadingizmi?",G)].join()=='true,true,true,true,true,true,true'`));
+const w = `const w=ms=>new Promise(r=>setTimeout(r,ms)),q=s=>document.querySelector('#view .scr:last-child '+s);`;
+ok("«Ilova adashdi» bahoni o'zgartiradi", await ev(w + `Z.start('xNo',{mode:'free'});await w(100);q('#go').click();for(let i=0;i<5;i++){await w(20);q('#ta').value='mayli';q('#ok').click();await w(20);if(i<3){q('#ap').click();if(!q('.bubble.me.good'))return 'rang'}if(i==1){q('#ap').click();if(!q('.bubble.me.bad'))return 'qaytarish'}q('#nx').click()}await w(300);const r=Z.S().days[Z.today()].res.at(-1);return r.ok==2&&r.self==2&&r.noMiss==3||r`));
+ok('Muloqotda ham', await ev(w + `Z.home();Z.start('xTalk',{mode:'free'});await w(100);q('#go').click();for(let i=0;i<5;i++){await w(20);q('#ta').value='Yoqdimi?';q('#ok').click();await w(20);if(!i)q('#ap').click();q('#nx').click()}await w(300);const r=Z.S().days[Z.today()].res.at(-1);return r.ok==1&&r.self==1&&r.yesNo==4||r`));
+ok('Kundalik bitta, eslatma bitta', await ev(w + `window.__TODAY='2027-01-12';for(let i=0;i<4;i++)Z.S().pend.push({id:'q'+i,kind:'words',items:['a'],label:'x',st:0,stages:[24],due:1,made:1});Z.home();await w(50);const e=document.querySelector('#view .scr:last-child');return !e.querySelector('[data-xj]')&&e.querySelectorAll('.pend.due').length==1&&e.innerText.includes('Yana 3 ta')&&e.innerText.includes('takrorlash ~8')`));
+// contrast: every solid text colour against the lightest card colours it is used on
+ok('xira matn kontrasti >= 4,5', await ev(`const L=a=>{a=a.map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*a[0]+.7152*a[1]+.0722*a[2]},C=(a,b)=>{const x=[L(a),L(b)].sort((p,q)=>q-p);return (x[0]+.05)/(x[1]+.05)};const rgb=s=>s.match(/[\\d.]+/g).map(Number);const bad=[];
+ for(const t of ['home','drills','tests','grow']){Z.home(t);await new Promise(r=>setTimeout(r,40));document.querySelectorAll('#view .scr:last-child .mut').forEach(e=>{if(!e.textContent.trim()||e.closest(':disabled'))return;let bg=[19,12,48],n=e;while(n&&n.id!='view'){const s=getComputedStyle(n),g=(s.backgroundImage.match(/rgb\\([^)]+\\)/g)||[]).map(rgb),b=rgb(s.backgroundColor);if(g.length){bg=g.sort((a,b)=>L(b)-L(a))[0];break}if(b.length==3||b[3]==1){bg=b;break}n=n.parentElement}const k=C(rgb(getComputedStyle(e).color).slice(0,3),bg);if(k<4.5)bad.push([t,e.textContent.slice(0,30),k.toFixed(2)])})}return !bad.length||bad.slice(0,6)`));
+await end();

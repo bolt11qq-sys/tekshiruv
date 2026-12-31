@@ -22,7 +22,8 @@ Z.deepScore = r => {
   const disc = Math.max(0, 1 - ((r.leave || 0) * 1.5 + (r.none || 0) + Math.max(0, (r.pauses || 0) - 1)) / Math.max(4, mins / 3) - (r.away || 0) / (r.sec || 600));
   const parts = [[probe, .55], [goal, .25], [disc, .2]].filter(x => x[0] != null);
   const w = parts.reduce((a, x) => a + x[1], 0);
-  return w ? Math.max(0, Math.min(1, parts.reduce((a, x) => a + x[0] * x[1], 0) / w)) : null;
+  const part = r.full || !r.min ? 1 : Math.min(1, (r.sec || 0) / (r.min * 60)); // stopping early counts only for the time worked
+  return w ? Math.max(0, Math.min(1, parts.reduce((a, x) => a + x[0] * x[1], 0) / w)) * part : null;
 };
 
 function deep(P, c, fixedMin, test) {
@@ -40,7 +41,7 @@ function deep(P, c, fixedMin, test) {
   <label class="lbl">Shu ${min} daqiqada nimani tugatasiz?</label>
   <input class="inp" id="gl" maxlength="90" placeholder="Masalan: 2-bobning 6 sahifasini o'qib, 3 ta asosiy fikrni yozish" value="${esc(prevGoal)}">
   ${prevGoal ? `<p class="mut" style="margin-top:6px">O'tgan safargi tugallanmagan maqsad. Xohlasangiz, o'zgartiring.</p>` : ''}
-  <div class="card prep"><div class="kick">Tayyorgarlik</div>${[['n', 'Bildirishnomalar o\'chirilgan'], ['w', 'Suv va kerakli narsalar yonimda'], ['p', 'Telefon shu ekranda qoladi, yuzi pastga']].map(([k, t]) => `<label class="chk"><input type="checkbox" data-p="${k}"><span>${t}</span></label>`).join('')}</div>
+  <div class="card prep"><div class="kick">Tayyorgarlik</div>${[['n', 'Bildirishnomalar o\'chirilgan'], ['w', 'Suv va kerakli narsalar yonimda'], ['p', 'Telefon shu ekranda, ko\'z oldimda turadi']].map(([k, t]) => `<label class="chk"><input type="checkbox" data-p="${k}"><span>${t}</span></label>`).join('')}</div>
   <button class="cta" id="go" style="margin-top:16px">${svg('play')}Boshlash</button>`, el => {
     $$('[data-m]', el).forEach(b => b.onclick = () => { mode = b.dataset.m; $$('[data-m]', el).forEach(x => x.classList.toggle('on', x == b)); if (mode == 'sudoku' && !$('#gl', el).value.trim()) $('#gl', el).value = 'Qiyin Sudokuni xatosiz yechish'; Z.buzz(8); });
     $('#go', el).onclick = () => {
@@ -94,8 +95,8 @@ function deep(P, c, fixedMin, test) {
       rb.onclick = toggle;
       $('#endbtn', el).onclick = () => {
         if (!st.started) return P.back();
-        if (st.run) toggle();
-        Z.confirm('Hozir tugatasizmi?', `${Math.round(el0() / 60)} daqiqa bajarildi. Natija shunday saqlanadi.`, 'Ha, tugatish', 'Davom etish', finish);
+        const was = st.run; if (was) toggle();
+        Z.confirm('Hozir tugatasizmi?', `${Math.round(el0() / 60)} daqiqa bajarildi. Natija shunday saqlanadi.`, 'Ha, tugatish', 'Davom etish', () => { if (was) pauseAt = 0; finish(); }, false, () => { if (was && !st.run && !st.ended) { pauseAt = 0; toggle(); } }); // this question is not a pause
       };
       // distraction: pick a kind, a thought can be parked
       const dt = $('#dtypes', el), dp = $('#dpark', el);

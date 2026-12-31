@@ -35,7 +35,7 @@ Z.LESSONS = {
   ], ex: "Kuzatuv: \"chap qo'lida soat, ko'ylagi yo'l-yo'l, bir marta burnini qashidi\"." },
   6: { t: 'Chuqur diqqat', img: 'i-diqqat', cards: [
     ['Bitta ish', "Har ish almashtirganda miyada \"qoldiq\" qoladi va diqqat bo'linadi. 20 daqiqa faqat bitta ish."],
-    ['Tayyorgarlik', "Telefonni boshqa xonaga qo'ying, suv va qalamni oldindan tayyorlang, bitta aniq maqsad yozing."],
+    ['Tayyorgarlik', "Bildirishnomalarni o'chiring, telefonni shu ekranda ko'z oldingizda qoldiring, suv va qalamni oldindan tayyorlang, bitta aniq maqsad yozing."],
     ['Tekshiruv savollari', "Ilova bir necha daqiqada bir marta ohista so'raydi: \"Hozir ishdamidingiz?\" Halol javob bering. Bu xayol qanchalik qochishini aniq o'lchaydi."],
     ['Qaytish', "Chalg'iganingizni sezsangiz, tugmani bosing va 1 soniyada ishga qayting. O'zingizni ayblamang."]
   ], ex: "Maqsad: \"20 daqiqada qiyin Sudokuni yechish\" yoki \"shu bobning 5 sahifasini tushunib o'qish\"." },
@@ -50,7 +50,47 @@ Z.LESSONS = {
     ['Eng sust ko\'nikma', "Haftalik hisobot eng sust ko'nikmangizni ko'rsatadi. Har kuni unga qo'shimcha 5 daqiqa ajrating."],
     ['Qayta o\'lchov', "Yakshanba reja boshidagi 5 ta o'lchovni qaytadan qilasiz. Ilova ikkalasini yonma-yon ko'rsatadi."],
     ['Halol gap', "Ilovadagi o'sish ilova mashqlaridagi o'sish. Hayotda ishlatish uchun hayotiy topshiriqlarni ham qiling."]
-  ], ex: "Haftalik hisobotda eng sust ko'nikma \"Raqamlar\" chiqsa, har kuni 5 daqiqa raqam mashqini qo'shing." }
+  ], ex: "Haftalik hisobotda eng sust ko'nikma \"Raqamlar\" chiqsa, har kuni 5 daqiqa raqam mashqini qo'shing." },
+  9: { t: "Og'zaki hisob", img: 'i-hisob', cards: [
+    ["Bo'laklarga ajrating", "Katta sonni o'nlik va birlikka ajrating, alohida ko'paytirib, qo'shing. Miyaga bitta katta ishdan ko'ra ikkita kichigi oson."],
+    ['Yaxlitlang', "Son yaxlit songa yaqin bo'lsa, yaxlitlang va farqini ayiring: 19 o'rniga 20 oling, keyin bittasini qaytaring."],
+    ['Oraliq natijani ayting', "Oraliq sonni ichingizda bir marta ayting. Xotirada turgan son shunda yo'qolib qolmaydi."]
+  ], ex: "19 × 14: 20 × 14 = 280, undan 14 ni ayirsak, 266." },
+  10: { t: 'Mantiqiy fikrlash', img: 'i-sudoku', cards: [
+    ["To'laroq joydan boshlang", "Eng ko'p son qo'yilgan qator, ustun yoki kvadratni toping. U yerda variantlar eng kam."],
+    ["Yo'q qilish usuli", "\"Bu yerga nima tushadi?\" emas, \"nima tusha olmaydi?\" deb so'rang. Bitta variant qolsa, javob shu."],
+    ['Taxmin qilmang', "Taxmin xatosi ancha keyin bilinadi. Tiqilib qolsangiz, boshqa qatorga o'ting va keyinroq qayting."]
+  ], ex: "Qatorda 3 va 7 yetishmayapti, ustunda 7 bor. Demak, bu katakda 3." },
+  11: { t: 'Tartibni eslash', img: 'i-taymer', cards: [
+    ['Tartib ham ma\'lumot', "Narsani eslash boshqa, uning o'rnini eslash boshqa. Tartib uchun narsalarni bir-biriga ulash kerak."],
+    ['Zanjir', "Har narsa keyingisiga biror ish qilsin: kalit olmani kesdi, olma shlyapaga tushdi."],
+    ["Birinchisini mahkamlang", "Zanjir birinchi narsadan boshlanadi. Uni o'zingizga bog'lang: qo'lingizda ushlab turganingizni tasavvur qiling."]
+  ], ex: "Kalit, olma, shlyapa → qo'limdagi kalit olmani kesdi, yarmi shlyapaga tushdi." },
+  12: { t: 'Xonani eslash', img: 'i-kuzatish', cards: [
+    ['Zonalar', "Xonani 3-4 zonaga bo'ling: devor, javon, stol, pol. Har zonaga teng vaqt bering."],
+    ['Sanang', "Har zonada nechta narsa borligini sanang. Keyin son yetishmasa, nimadir unutilganini bilasiz."],
+    ["Rangni qo'shib ayting", "\"Piyola\" emas, \"yashil piyola\" deng. Tanib olishda ko'p xato aynan rangdan chiqadi."]
+  ], ex: "Javon: 4 ta narsa, ko'k soat, qizil kitob, yashil piyola, sariq quti." },
+  13: { t: 'Ism va yuz', img: 'i-yuz', cards: [
+    ['Avval eshiting', "Ismni ko'pincha unutmaymiz, umuman eshitmay qolamiz. Tanishganda ismni ovoz chiqarib qaytaring."],
+    ['Bitta belgi', "Yuzdagi eng ko'zga tashlanadigan belgini tanlang va ismga o'xshash so'z bilan bog'lang."],
+    ['Uch marta', "Suhbat boshida, o'rtasida va xayrlashganda ismini ayting."]
+  ], ex: "Lola, jingalak soch → sochlari orasida lola ochilgan." },
+  14: { t: "Ko'proq ma'lumot", img: 'i-saroy', cards: [
+    ['Bitta joyga ikki narsa', "Bir joyga ikki narsani bitta sahna qilib qo'ysangiz, 20 joy 40 narsani sig'diradi."],
+    ['Saroylarni almashtiring', "Kecha ishlatgan joylarda eski tasvirlar qoladi. Ikki-uch saroydan navbat bilan foydalaning."],
+    ["Kechqurun bir o'tish", "Uxlashdan oldin saroydan bir marta o'ting. Qisqa takrorlash ertangi natijani ko'taradi."]
+  ], ex: "Eshik: qor odam (8) oqqushni (2) quchoqlab turibdi, demak 82." },
+  15: { t: 'Bosimda aniqlik', img: 'i-nafas', cards: [
+    ['Bosim fikrni toraytiradi', "Shoshganda yurak tezlashadi va e'tibor torayadi. Bu tabiiy, uni mashq bilan boshqarsa bo'ladi."],
+    ['Quti nafas', "4 soniya oling, 4 ushlang, 4 chiqaring, 4 ushlang. Boshlashdan oldin 3 marta takrorlang."],
+    ['Aniqlik birinchi', "Avval to'g'ri, keyin tez. Tezlik aniqlik ortidan o'zi keladi."]
+  ], ex: "«Agar shoshib qolsam, bitta sekin nafas chiqaraman va keyin javob beraman.»" },
+  16: { t: '2-bosqich yakuni', img: 'x-bosqich', cards: [
+    ["Bu hafta nima bo'ladi", "Har kuni eng sust ko'nikmalaringizdan biri chiqadi. Yakshanba 5 qismli o'lchovni qayta qilasiz."],
+    ['Keyin nima', "17-haftadan shaxsiy reja boshlanadi: ilova har kuni sust ko'nikmani tanlaydi, har 8 haftada o'lchov bo'ladi."],
+    ['Halol gap', "Mashqda o'sish hayotda o'zi paydo bo'lmaydi. Har kuni bitta usulni haqiqiy ishda qo'llang."]
+  ], ex: "Ro'yxatni qog'ozsiz eslash, yangi tanishning ismini aytish, 25 daqiqa telefonsiz ishlash." }
 };
 
 /* real-life missions: one is suggested each day of the week */
@@ -62,5 +102,13 @@ Z.MISSIONS = {
   5: [["Ovozsiz sahna", "Bitta intervyuni 2 daqiqa ovozsiz ko'ring va 10 detal yozing. Qayta ko'rib tekshiring.", 'c'], ["Oila suhbati", "Kechki ovqatda birovning (roziligi bilan) gapirish uslubidagi 3 ta odatni payqang.", 'c'], ["O'zingiz", "Ko'zguda o'zingizga qarab, hayajonlanganingizdagi 2 ta belgini toping.", 'c']],
   6: [["25 daqiqa", "Bitta muhim ishni telefonni boshqa xonaga qo'yib, 25 daqiqa uzluksiz qiling.", 'c'], ["Bildirishnomasiz soat", "1 soat bildirishnomalarni o'chirib qo'ying va qanday o'tganini yozing.", 'c'], ["Og'ir matn", "Qiyin maqolaning 2 sahifasini o'qing va asosiy fikrni 3 gapda yozing.", 'c']],
   7: [["Ism yodlash", "Bugun tanishgan yoki eshitgan 3 ta ismni yuz belgisi bilan bog'lang. Kechqurun eslang.", 'c'], ["Mashina raqami", "Uyingiz oldidagi 2 ta mashina raqamini shakllar bilan yodlang va ertaga tekshiring.", 'p'], ["Sana va soatlar", "Bu haftadagi 5 ta muhim sana yoki soatni saroyga joylang.", 'c']],
-  8: [["Hammasi birga", "Bitta kino sahnasini ko'ring: detallarni yozing, qahramon ismlarini eslang, voqealar tartibini ayting.", 'c'], ["Eng sust", "Haftalik hisobotdagi eng sust ko'nikmani kundalik hayotda 10 daqiqa ishlating.", 'c'], ["Do'stga o'rgating", "Bitta usulni (masalan, saroy) yaqiningizga 5 daqiqada tushuntiring.", 'c']]
+  8: [["Hammasi birga", "Bitta kino sahnasini ko'ring: detallarni yozing, qahramon ismlarini eslang, voqealar tartibini ayting.", 'c'], ["Eng sust", "Haftalik hisobotdagi eng sust ko'nikmani kundalik hayotda 10 daqiqa ishlating.", 'c'], ["Do'stga o'rgating", "Bitta usulni (masalan, saroy) yaqiningizga 5 daqiqada tushuntiring.", 'c']],
+  9: [["Do'kon hisobi", "Savatdagi 5 ta narsaning jami narxini miyada qo'shing. Kassada solishtiring.", 'n'], ["Foiz", "Bugun ko'rgan bitta chegirmaning necha so'm ekanini miyada hisoblang.", 'n'], ["Vaqt hisobi", "Bugungi 5 ta ishga ketadigan daqiqalarni miyada qo'shing. Kechqurun solishtiring.", 'c']],
+  10: [["Sabab va natija", "Bugungi bitta muammoning 3 ta mumkin bo'lgan sababini yozing va ortiqchasini chiqarib tashlang.", 'n'], ["Tekshirilgan gap", "Eshitgan bitta gapingizga savol bering: buni qayerdan bilamiz?", 'n'], ["Eng yaxshi yo'l", "Bugungi ishlarni eng kam yurish bilan bajaradigan tartibni tuzing.", 'n']],
+  11: [["Kun tartibi", "Kechqurun bugungi 10 ta ishni aniq tartibda ayting.", 'c'], ["Retsept", "Bitta taomning tayyorlash bosqichlarini qog'ozsiz, tartib bilan ayting.", 'c'], ["Yo'l bekatlari", "Yo'ldagi 7 ta bekat yoki binoni tartibi bilan eslang.", 'c']],
+  12: [["Boshqa xona", "Mehmonxona yoki idoraga kirganda 1 daqiqa qarang. Chiqqach 10 ta narsani yozing.", 'c'], ["O'zgargan narsa", "Yaqiningizdan xonadagi 3 ta narsani siljitishni so'rang va toping.", 'c'], ["Javon", "Bitta javonga 30 soniya qarang, suratga oling va yozganingizni solishtiring.", 'p']],
+  13: [["Ismini ayting", "Bugun bitta odamga ismini aytib murojaat qiling: sotuvchi, qo'shni yoki hamkasb.", 'n'], ["Kechagi odamlar", "Kecha gaplashgan 5 kishining ismi va kiyimini eslang.", 'c'], ["Film qahramonlari", "Bitta film yoki serialdagi 6 qahramon ismini yuzi bilan eslang.", 'c']],
+  14: [["Haftalik reja", "Kelasi haftaning 14 ta ishini saroyga joylang va ertaga ayting.", 'c'], ["Muhim raqam", "Bitta kerakli telefon raqamini shakllar bilan yodlang va ertaga tekshiring.", 'c'], ["Kitob bobi", "Bitta bobning 7 ta asosiy fikrini saroyga joylang.", 'c']],
+  15: [["Noqulay ish", "Kechiktirib yurgan bitta kichik ishni hozir, 5 daqiqada qiling.", 'n'], ["Nafas va javob", "Bugun bitta qiyin savol oldidan bir marta sekin nafas chiqaring.", 'n'], ["Vaqt chegarasi", "Bitta oddiy ishga 10 daqiqa belgilang va shu vaqtda tugating.", 'n']],
+  16: [["Uchta usul", "Bugun uchta usulni ishlating: saroy, ism bog'lash va quti nafas.", 'c'], ["O'zingizga xat", "16 haftada nima o'zgarganini 5 gapda yozing.", 'n'], ["O'rgating", "Yaqiningizga so'z zanjirini o'rgating va 10 ta so'z bilan sinab ko'ring.", 'c']]
 };

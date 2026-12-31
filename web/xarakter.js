@@ -86,21 +86,28 @@ const NOQ = [
   ["Qo'ng'iroq qilgan odam", "Sizga maxsus taklif bor, hoziroq 10 daqiqa gaplashamiz."], ["Rahbaringiz", "Shu dam olish kuni ham ishga chiqib turing."]
 ];
 const PUSH = ["Iltimos, faqat bir marta!", "Boshqa hech kimga ishonolmayman-da.", "Nega? Qanaqa ishing bor o'zi?", "Yo'q dema, juda kerak!", "Bir oz vaqt topilib qolar?", "Men senga doim yordam berganman-ku...", "Xafa qilding meni.", "Hamma rozi bo'ldi, faqat sen qolding."];
-const NO_RE = /(^|[\s,.!])(yo'q|yoq|bo'lmaydi|bo'lmas|kerak emas|mumkin emas|rozi emasman|imkonim yo'q|iloji yo'q|qila olmayman|bera olmayman|kela olmayman|bora olmayman|chiqa olmayman|qololmayman|qola olmayman)([\s,.!]|$)|\S+(mayman|maymiz|olmayman|masman|mayapman)([\s,.!]|$)/;
-const EXC = ['chunki', 'sababi', 'negaki', 'shuning uchun', 'kechirasiz', 'kechir', 'uzr', 'afsuski', 'afsus', 'aslida', 'qarang', 'bilasizmi', 'bilasanmi', 'band edim', 'bandman', 'ishim bor'];
-const HEDGE = ['balki', 'ehtimol', 'harakat qilaman', "ko'raman", "o'ylab ko'raman", 'bilmadim', 'qandaydir', 'keyinroq', 'imkon bo\'lsa', 'vaqtim bo\'lsa', 'qarab turaman'];
+const NO_RE = /(^|[\s,.!])(yo'q|yoq|bo'lmaydi|bo'lmas|kerak emas|kerakmas|mumkin emas|mumkinmas|rad etaman|rozi emasman|imkonim yo'q|iloji yo'q|qila olmayman|bera olmayman|kela olmayman|bora olmayman|chiqa olmayman|qololmayman|qola olmayman)([\s,.!]|$)|\S+(mayman|maymiz|olmayman|masman|mayapman)([\s,.!]|$)/;
+/* sounds like a "no" by its words, but agrees */
+const AGREE = /(^| )(mayli|xo'p|xop|bo'pti|roziman|rozi bo'laman|muammo yo'q|muammoyo'q|gap yo'q|qarshiligim yo'q|e'tirozim yo'q|qarshi emasman|yo'q demayman|yo'q emas|jonim bilan|bajonidil)( |$)/;
+const EXC = ['chunki', 'sababi', 'negaki', 'shuning uchun', 'kechirasiz', 'kechir', 'uzr', 'afsuski', 'afsus', 'aslida', 'qarang', 'bilasizmi', 'bilasanmi', 'band edim', 'bandman', "vaqtim yo'q", 'charchaganman', 'ishim bor'];
+const HEDGE = ['balki', 'ehtimol', 'harakat qilaman', "ko'raman", "o'ylab ko'raman", 'bilmadim', 'qandaydir', 'keyinroq', "bir o'ylab", 'aniq emas', 'imkon bo\'lsa', 'vaqtim bo\'lsa', 'qarab turaman'];
 Z.noCheck = text => {
   const t = norm(text), w = words(text), wn = w.length;
   const only = a => a.filter(x => !a.some(y => y != x && y.includes(x)));
-  const no = NO_RE.test(' ' + t + ' '), exc = only(EXC.filter(x => t.includes(x))), hedge = only(HEDGE.filter(x => t.includes(x)));
+  const plain = ' ' + w.join(' ') + ' ', agree = (AGREE.exec(plain) || [])[2] || (/^ha$/.test(w[0] || '') ? 'ha' : '');
+  const no = !agree && NO_RE.test(plain), exc = only(EXC.filter(x => t.includes(x))), hedge = only(HEDGE.filter(x => t.includes(x)));
   const good = no && wn >= 1 && wn <= 14 && exc.length <= 1 && !hedge.length;
-  return { no, wn, exc, hedge, good };
+  return { no, wn, exc, hedge, good, agree };
 };
+/* The checks only look at words, not meaning, so the person can correct the verdict. */
+const appealBtn = (v, ok) => v ? `<button class="linkbtn more" id="ap">${ok ? 'Aslida javobim mos emas edi' : "Ilova adashdi, javobim to'g'ri"}</button>` : '';
+const mountAppeal = (el, x, key) => { const b = $('#ap', el); if (!b) return; const first = b.textContent;
+  b.onclick = () => { x[key] = !x[key]; x.self = !x.self; const me = $('.bubble.me', el), tip = $('.tip', el); me.classList.toggle('good', !!x[key]); me.classList.toggle('bad', !x[key]); if (tip) tip.hidden = !!x[key]; b.textContent = x.self ? "Bahoni o'zingiz qo'ydingiz. Qaytarish" : first; Z.buzz(12); }; };
 R.xNo = (P, c) => {
   const L = Z.lvl('no', c), st = L.step, items = Z.sample(NOQ, 5), lim = st.lim || 0;
   P.title(c.kick || "Xarakter yo'li", 'Qisqa rad etish');
   P.busy = () => false;
-  xIntro(P, L, 'i-qulf', 'x', `${items.length} ta so'rov chiqadi. Har biriga yozma ravishda qisqa «yo'q» deng: 1 gap, bahonasiz.${st.push ? ` Ba'zilari qayta so'raydi, «yo'q» ni muloyim takrorlang.` : ''} Ilova so'zlar, bahona va «balki» kabi noaniq so'zlarni sanaydi.`, 'Boshlash', () => one(0));
+  xIntro(P, L, 'i-qulf', 'x', `${items.length} ta so'rov chiqadi. Har biriga yozma ravishda qisqa «yo'q» deng: 1 gap, bahonasiz.${st.push ? ` Ba'zilari qayta so'raydi, «yo'q» ni muloyim takrorlang.` : ''} Ilova bahona va «balki» kabi so'zlarni qidiradi, ma'noni tushunmaydi. Adashsa, bahoni o'zingiz tuzatasiz.`, 'Boshlash', () => one(0));
   const log = [];
   function one(i, push = 0, from = null) {
     P.busy = () => true;
@@ -117,11 +124,11 @@ R.xNo = (P, c) => {
         if (sent) return; sent = true;
         const v = ta.value.trim(), ch = Z.noCheck(v), r1 = { ...ch, push, ms: now() - t0, timeout: !v ? 1 : 0 };
         log.push(r1);
-        const tags = [ch.no ? ['ok', "aniq «yo'q» bor"] : ['no', "aniq «yo'q» yo'q"], ch.wn <= 14 ? ['ok', `${ch.wn} so'z`] : ['no', `${ch.wn} so'z, uzun`], ...ch.exc.map(x => ['no', `bahona: ${x}`]), ...ch.hedge.map(x => ['no', `noaniq: ${x}`])];
+        const tags = [ch.no ? ['ok', "aniq «yo'q» bor"] : ch.agree ? ['no', `rozilik: «${ch.agree}»`] : ['no', "aniq «yo'q» yo'q"], ch.wn <= 14 ? ['ok', `${ch.wn} so'z`] : ['no', `${ch.wn} so'z, uzun`], ...ch.exc.map(x => ['no', `bahona: ${x}`]), ...ch.hedge.map(x => ['no', `noaniq: ${x}`])];
         P.set(`<div class="bubble"><b>${esc(who)}</b><p>${esc(line)}</p></div><div class="bubble me ${ch.good ? 'good' : 'bad'}"><b>Siz</b><p>${esc(v || '(javob yo\'q)')}</p></div>
         <div class="tags">${tags.map(([k, t]) => `<span class="${k}">${esc(t)}</span>`).join('')}</div>
         ${ch.good ? '' : `<div class="tip">${svg('spark', 2, 18)}<span>Namuna: «Yo'q, bu safar qila olmayman.» Kerak bo'lsa bitta muqobil qo'shing.</span></div>`}
-        <button class="cta" id="nx" style="margin-top:14px">Davom etish</button>`, el2 => {
+        ${appealBtn(v, ch.good)}<button class="cta" id="nx" style="margin-top:14px">Davom etish</button>`, el2 => { mountAppeal(el2, r1, 'good');
           if (ch.good) Z.ping(990, .1); else Z.buzz([30, 40, 30]);
           $('#nx', el2).onclick = () => push < (st.push || 0) && v ? one(i, push + 1) : one(i + 1);
         });
@@ -131,8 +138,8 @@ R.xNo = (P, c) => {
     });
   }
   function finish() {
-    const ok = log.filter(x => x.good).length, n = log.length;
-    const r = { k: 'no', n, ok, noMiss: log.filter(x => !x.no).length, exc: log.reduce((a, x) => a + x.exc.length, 0), hedge: log.reduce((a, x) => a + x.hedge.length, 0), long: log.filter(x => x.wn > 14).length, avgW: Math.round(log.reduce((a, x) => a + x.wn, 0) / n * 10) / 10, held: log.filter(x => x.push && x.good).length, pushes: log.filter(x => x.push).length };
+    const ok = log.filter(x => x.good).length, n = log.length, bad = log.filter(x => !(x.self && x.good)); // an answer the person approved has no faults to list
+    const r = { k: 'no', n, ok, noMiss: bad.filter(x => !x.no).length, exc: bad.reduce((a, x) => a + x.exc.length, 0), hedge: bad.reduce((a, x) => a + x.hedge.length, 0), long: bad.filter(x => x.wn > 14).length, self: log.filter(x => x.self).length || undefined, avgW: Math.round(log.reduce((a, x) => a + x.wn, 0) / n * 10) / 10, held: log.filter(x => x.push && x.good).length, pushes: log.filter(x => x.push).length };
     P.finish(Z.lvDone(r, L, ok / n));
   }
 };
@@ -149,7 +156,8 @@ const VT = {
     "Bosim ostida odamning fikri torayadi. Yurak tez uradi, nafas qisqaradi, oddiy narsalar ham esdan chiqadi. Sportchilar va uchuvchilar bunga oldindan tayyorlanadi. Ular qiyin vaziyatni ko'p marta tasavvur qiladi va har biriga oddiy reja tuzadi: agar shunday bo'lsa, men buni qilaman. Bundan tashqari ular nafasni boshqarishni o'rganadi. To'rt soniya nafas olish, to'rt soniya ushlash va to'rt soniya chiqarish tanani tinchlantiradi. Natijada haqiqiy bosim kelganda ular xotirjamroq va aniqroq harakat qiladi."]
 };
 const VTOPIC = ["O'zingiz yashaydigan shahar yoki qishloq haqida gapiring.", "Eng yaxshi ko'rgan ishingiz haqida gapiring.", "Bir yil ichida o'rgangan muhim narsangiz haqida gapiring.", "Do'stingizga bitta foydali kitob yoki kinoni tavsiya qiling.", "Ertangi kuningiz qanday o'tishini aytib bering."];
-async function micStart() {
+/* rec: also record, so the voice can be played back; without it only loudness is measured */
+async function micStart(record) {
   try {
     if (window.__NOMIC || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
     let late = false;
@@ -159,7 +167,7 @@ async function micStart() {
     const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
     const src = ac.createMediaStreamSource(stream), an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an);
     const buf = new Float32Array(an.fftSize), frames = []; let rec = null; const chunks = [];
-    try { rec = new MediaRecorder(stream); rec.ondataavailable = e => e.data && e.data.size && chunks.push(e.data); rec.start(); } catch (e) { rec = null; }
+    if (record) try { rec = new MediaRecorder(stream); rec.ondataavailable = e => e.data && e.data.size && chunks.push(e.data); rec.start(); } catch (e) { rec = null; }
     const iv = setInterval(() => { an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i]; frames.push(Math.sqrt(s / buf.length)); }, 50);
     let done = false;
     const stop = () => new Promise(res => {
@@ -171,6 +179,7 @@ async function micStart() {
   } catch (e) { return null; }
 }
 Z.micStart = micStart;
+const dropRec = r => { if (r && r.url) URL.revokeObjectURL(r.url); };
 Z.voiceStats = frames => {
   if (!frames || frames.length < 20) return null;
   const sorted = frames.slice().sort((a, b) => a - b), floor = Math.max(1e-4, sorted[Math.floor(sorted.length * .15)]);
@@ -184,7 +193,7 @@ Z.voiceStats = frames => {
 };
 R.xVoice = (P, c) => {
   const L = Z.lvl('voice', c), st = L.step, free = st.t == 'free', text = free ? '' : Z.pick(VT[st.t]), topic = Z.pick(VTOPIC), wn = free ? 0 : words(text).length;
-  let url = null; P.cleanup(() => { if (url) URL.revokeObjectURL(url); });
+  let url = null, gone = false; P.cleanup(() => { gone = true; if (url) URL.revokeObjectURL(url); });
   P.title(c.kick || "Xarakter yo'li", 'Ovoz va qomat');
   P.busy = () => false;
   const checks = [['sh', 'Yelkalar orqaga, tik'], ['ch', "Iyak to'g'ri, bosh tik"], ['ft', 'Oyoqlar yerda, qo\'llar tinch']];
@@ -194,7 +203,8 @@ R.xVoice = (P, c) => {
   async function go(post) {
     P.busy = () => true;
     P.set(`<p class="sub center">Mikrofon tayyorlanmoqda...</p>`);
-    const mic = await micStart();
+    const mic = await micStart(true);
+    if (gone) { if (mic) mic.stop().then(dropRec); return; }
     const lim = free ? 60 : 0, t0 = now();
     P.set(`<div class="drain"><span class="fill" id="dr" style="transform:scaleX(0)"></span><span>${mic ? 'Yozilmoqda' : "Mikrofonsiz: vaqt o'lchanadi"}</span><b class="num" id="cl">${free ? '1:00' : '0:00'}</b></div>
     ${mic ? '<div class="vmeter"><i id="vm"></i></div>' : ''}
@@ -206,12 +216,13 @@ R.xVoice = (P, c) => {
       async function end() {
         if (ended) return; ended = true; P.clear(tk);
         const sec = (now() - t0) / 1000, res = mic ? await mic.stop() : null, vs = res ? Z.voiceStats(res.frames) : null;
+        if (gone) return dropRec(res);
         url = res && res.url;
         const talk = vs && vs.speechSec > Math.max(3, sec * .4) ? vs.speechSec : sec, wpm = free ? null : Math.round(wn / (talk / 60));
         after({ sec: Math.round(sec), wpm, vs, post, mic: mic ? 1 : 0 });
       }
       $('#dn', el).onclick = end;
-      P.cleanup(() => { if (!ended && mic) mic.stop(); });
+      P.cleanup(() => { if (!ended && mic) mic.stop().then(dropRec); });
     });
   }
   function after(m) {
@@ -292,28 +303,41 @@ R.xPressure = (P, c) => {
 const TS = ["Kecha yangi ishga kirdim.", "Dam olishda tog'ga bordim.", "Oxirgi paytda uyqum yaxshi emas.", "Akam chet elga o'qishga ketyapti.", "Bugun do'konda qiziq voqea bo'ldi.", "Yangi kitob o'qishni boshladim.", "Mashinam yana buzildi.", "Imtihondan yaxshi baho oldim.", "Boshqa shaharga ko'chishni o'ylayapman.", "Sport bilan shug'ullana boshladim.", "Rahbarim bilan jiddiy gaplashdim.", "Ukam bu yil maktabni bitiradi.", "Uyda ta'mir boshladik.", "Do'stim bilan urishib qoldim."];
 const OPENW = ['qanday', 'qanaqa', 'nega', 'nimaga', 'nima', 'nimani', 'nimadan', 'nimasi', 'nimalar', 'qaysi', 'qachon', 'qayerda', 'qayerga', 'qayerdan', 'qayer', 'kim', 'kimga', 'kimning', 'kim bilan', 'qancha', 'qanchalik', 'necha', 'nechta', 'nechanchi', 'qay'];
 const FEEL = ['xursand', 'quvon', 'xafa', 'tashvish', 'xavotir', 'charcha', 'asabiy', 'hayajon', "qo'rq", "g'urur", 'faxr', 'mamnun', 'zerik', 'yolg\'iz', 'umid', 'hayron', 'jahl', 'siqil', 'og\'ir', 'yengil', 'ranj', 'sevin', 'qiyin', 'ishonch'];
+/* "-mi" is a question particle, but "nomi", "ismi", "qismi" are nouns with a possessive ending ("nommi?" would be the question) */
+const MI_NOUN = /(nom|ism|ilm|rasm|tizim|taom|film|hajm|kiyim|bilim|iqlim|oqim|ta'lim|bo'lim|yordam|odam|qadam|salom|maqom|muallim|to'lam|to'plam|rejim|davom|tushum|yig'im|mavsum|yarm|kam|jam)i$/;
+const MI_VERB = /(di|gan|kan|qan|siz|san|man|miz|ti|moqchi|bor|yo'q|emas|kerak|mumkin)mi$/;
+const isYesNo = w => w.some((x, i) => /(mi|mikan|mikin|misiz|misan|mizmi)$/.test(x) && x.length > 3 && !MI_NOUN.test(x) && (!/mi$/.test(x) || i == w.length - 1 || w[i + 1] == 'yoki' || MI_VERB.test(x)));
+/* mood of the statements where only one kind of feeling fits */
+const MOOD = { "Dam olishda tog'ga bordim.": 1, 'Imtihondan yaxshi baho oldim.': 1, "Oxirgi paytda uyqum yaxshi emas.": -1, 'Mashinam yana buzildi.': -1, "Do'stim bilan urishib qoldim.": -1 };
+const F_POS = ['xursand', 'quvon', "g'urur", 'faxr', 'mamnun', 'sevin', 'yengil'], F_NEG = ['xafa', 'tashvish', 'xavotir', 'asabiy', "qo'rq", 'zerik', "yolg'iz", 'jahl', 'siqil', "og'ir", 'ranj'];
 Z.talkCheck = (kind, text, base) => {
   const t = norm(text), w = words(text);
   if (kind == 'open') {
-    const hasOpen = OPENW.some(o => o.includes(' ') ? t.includes(o) : w.includes(o) || w.some(x => x.startsWith(o) && o.length >= 4));
-    const yesNo = w.some(x => /(mi|mikan|mikin|misiz|misan|mizmi)$/.test(x.replace(/\?$/, '')) && x.length > 3);
-    return { ok: hasOpen && !yesNo && w.length >= 2, hasOpen, yesNo, short: w.length < 2 };
+    // "nimadir", "qandaydir" and "hech qanday" are not questions, "Qanday yaxshi!" is an exclamation
+    const qw = w.filter((x, i) => !/dir$/.test(x) && w[i - 1] != 'hech' && w[i - 1] != 'har');
+    const hasOpen = OPENW.some(o => o.includes(' ') ? t.includes(o) : qw.includes(o) || qw.some(x => x.startsWith(o) && o.length >= 4));
+    const yesNo = isYesNo(w), excl = /!$/.test(t) && !t.includes('?');
+    return { ok: hasOpen && !yesNo && !excl && w.length >= 2, hasOpen, yesNo, excl, short: w.length < 2 };
   }
   if (kind == 'para') {
     const start = /^(ya'ni|yani|demak|tushundim|sizningcha|aytmoqchisizki|siz .*demoqchi)/.test(t) || /demoqchisiz/.test(t);
     const bw = words(base).filter(x => x.length >= 4).map(x => x.slice(0, 4));
     const shared = w.some(x => x.length >= 4 && bw.includes(x.slice(0, 4)));
-    return { ok: start && shared && w.length >= 3, start, shared };
+    const all = words(base), copy = all.length > 1 && all.every(x => w.includes(x)); // the sentence repeated word for word
+    return { ok: start && shared && !copy && w.length >= 3, start, shared, copy };
   }
   const feel = FEEL.some(f => t.includes(f)), soft = /(shekilli|bo'lsa kerak|dirsiz|gandirsiz|gandir|ko'rinadi|tuyulyapti|sezyapman)/.test(t);
-  return { ok: feel && w.length >= 1, feel, soft };
+  const own = w.some(x => FEEL.some(f => x.startsWith(f)) && /(man|dim)$/.test(x)) && !/(siz|san)(mi)?( |$)|dir( |$)/.test(w.join(' '));
+  const neg = /(^| )emas|ma(di|gan|y)/.test(t), pos = F_POS.some(f => t.includes(f)), bad = F_NEG.some(f => t.includes(f)), m = MOOD[base];
+  const off = !neg && !!m && (m > 0 ? bad && !pos : pos && !bad);
+  return { ok: feel && !own && !off, feel, soft, own, off };
 };
 R.xTalk = (P, c) => {
   const L = Z.lvl('talk', c), st = L.step, plan = [...Array(st.o).fill('open'), ...Array(st.p).fill('para'), ...Array(st.f).fill('feel')], items = Z.sample(TS, plan.length), lim = st.lim || 0;
   const TT = { open: ['Ochiq savol bering', 'Qanday, nima, nega... bilan boshlang. «-mi» bilan tugaydigan savol yopiq bo\'ladi.', "Masalan: «Bu qanday boshlandi?» yoki «Sizga nimasi muhim?»"], para: ["O'z so'zingiz bilan qaytaring", "«Ya'ni...» yoki «Demak...» bilan boshlang va asosiy so'zni qaytaring.", "Masalan: «Ya'ni siz ...» deb boshlang va suhbatdoshning asosiy so'zini takrorlang."], feel: ['Hisni nomlang', "Suhbatdosh nimani his qilayotganini taxmin qilib ayting.", "Masalan: «Bundan xursand bo'lgandirsiz» yoki «Xavotir olgandirsiz»."] };
   P.title(c.kick || "Xarakter yo'li", 'Muloqot');
   P.busy = () => false;
-  xIntro(P, L, 'i-eslatma', 'bell', `${plan.length} ta gap chiqadi, har biriga yozma javob berasiz: ochiq savol${st.p ? ', qaytarish' : ''}${st.f ? ', hisni nomlash' : ''}. Ilova javob turini tekshiradi.`, 'Boshlash', () => one(0));
+  xIntro(P, L, 'i-eslatma', 'bell', `${plan.length} ta gap chiqadi, har biriga yozma javob berasiz: ochiq savol${st.p ? ', qaytarish' : ''}${st.f ? ', hisni nomlash' : ''}. Ilova so'zlarga qarab tekshiradi, ma'noni tushunmaydi. Adashsa, bahoni o'zingiz tuzatasiz.`, 'Boshlash', () => one(0));
   const log = [];
   function one(i) {
     P.busy = () => true;
@@ -325,10 +349,10 @@ R.xTalk = (P, c) => {
       const ta = $('#ta', el); setTimeout(() => ta.focus(), 300); let sent = false;
       const send = () => {
         if (sent) return; sent = true;
-        const v = ta.value.trim(), ch = Z.talkCheck(kind, v, items[i]); log.push({ kind, ok: ch.ok ? 1 : 0, ...ch });
-        const why = kind == 'open' ? (ch.ok ? "Ochiq savol" : ch.yesNo ? "«-mi» savoliga «ha» yoki «yo'q» deb javob beriladi, bu yopiq savol" : "Ochiq so'z yo'q: qanday, nima, nega, qaysi...") : kind == 'para' ? (ch.ok ? "Yaxshi qaytarish" : !ch.start ? "«Ya'ni...» yoki «Demak...» bilan boshlang" : "Suhbatdoshning asosiy so'zini qaytaring") : (ch.ok ? 'His nomlandi' + (ch.soft ? ', yumshoq taxmin bilan' : '') : "His so'zi yo'q: xursand, xavotir, charchagan...");
+        const v = ta.value.trim(), ch = Z.talkCheck(kind, v, items[i]), rec = { kind, ...ch }; log.push(rec);
+        const why = kind == 'open' ? (ch.ok ? "Ochiq savol" : ch.yesNo ? "«-mi» savoliga «ha» yoki «yo'q» deb javob beriladi, bu yopiq savol" : ch.excl ? "Bu undov gap, savol emas" : "Ochiq so'z yo'q: qanday, nima, nega, qaysi...") : kind == 'para' ? (ch.ok ? "Yaxshi qaytarish" : !ch.start ? "«Ya'ni...» yoki «Demak...» bilan boshlang" : ch.copy ? "Gap so'zma-so'z qaytdi, o'z so'zingiz bilan ayting" : "Suhbatdoshning asosiy so'zini qaytaring") : (ch.ok ? 'His nomlandi' + (ch.soft ? ', yumshoq taxmin bilan' : '') : ch.own ? "Bu o'zingizning hisingiz. Suhbatdoshnikini ayting" : ch.off ? "Bu his gapga mos emas" : "His so'zi yo'q: xursand, xavotir, charchagan...");
         P.set(`<div class="bubble"><b>Suhbatdosh</b><p>${esc(items[i])}</p></div><div class="bubble me ${ch.ok ? 'good' : 'bad'}"><b>Siz</b><p>${esc(v || '(javob yo\'q)')}</p></div>
-        <div class="tags"><span class="${ch.ok ? 'ok' : 'no'}">${esc(why)}</span></div>${ch.ok ? '' : `<div class="tip">${svg('spark', 2, 18)}<span>${esc(ex)}</span></div>`}<button class="cta" id="nx" style="margin-top:14px">Davom etish</button>`, el2 => { if (ch.ok) Z.ping(990, .1); else Z.buzz([30, 40, 30]); $('#nx', el2).onclick = () => one(i + 1); });
+        <div class="tags"><span class="${ch.ok ? 'ok' : 'no'}">${esc(why)}</span></div>${ch.ok ? '' : `<div class="tip">${svg('spark', 2, 18)}<span>${esc(ex)}</span></div>`}${appealBtn(v, ch.ok)}<button class="cta" id="nx" style="margin-top:14px">Davom etish</button>`, el2 => { mountAppeal(el2, rec, 'ok'); if (ch.ok) Z.ping(990, .1); else Z.buzz([30, 40, 30]); $('#nx', el2).onclick = () => one(i + 1); });
       };
       $('#ok', el).onclick = () => { if (!ta.value.trim()) return Z.shake(ta); send(); };
       if (lim) Z.drainTimer(P, el, lim, send);
@@ -336,7 +360,7 @@ R.xTalk = (P, c) => {
   }
   function finish() {
     const by = {}; log.forEach(x => { by[x.kind] = by[x.kind] || [0, 0]; by[x.kind][1]++; if (x.ok) by[x.kind][0]++; });
-    const ok = log.filter(x => x.ok).length, r = { k: 'talk', n: log.length, ok, by, yesNo: log.filter(x => x.kind == 'open' && x.yesNo).length };
+    const ok = log.filter(x => x.ok).length, r = { k: 'talk', n: log.length, ok, by, yesNo: log.filter(x => x.kind == 'open' && x.yesNo && !x.ok).length, self: log.filter(x => x.self).length || undefined };
     P.finish(Z.lvDone(r, L, ok / log.length));
   }
 };

@@ -19,14 +19,39 @@ Z.today = today; Z.nice = nice;
 const plan = (k = today()) => {
   const st = S().profile.start || '2027-01-04', idx = diff(st, k);
   if (idx < 0) return { pre: true, left: -idx, start: st, week: 0, dow: dowOf(k) };
-  return { pre: false, idx, week: Math.floor(idx / 7) + 1, dow: idx % 7, start: st, after: idx >= 56 };
+  return { pre: false, idx, week: Math.floor(idx / 7) + 1, dow: idx % 7, start: st };
 };
+/* stage 1: weeks 1-8, stage 2: weeks 9-16, stage 3: the personal plan, which has no end */
+const stageNo = w => w <= 8 ? 1 : w <= 16 ? 2 : 3;
+const STAGE = ['', '1-bosqich, poydevor', "2-bosqich, qo'llash", '3-bosqich, shaxsiy reja'];
+const isBase = w => w % 8 == 0;                       // every 8th Sunday repeats the 5 part measurement
+const baseWeek = key => +key.slice(1);                // 'b0' -> 0, 'b16' -> 16
+const baseName = key => key == 'b0' ? "Boshlang'ich o'lchov" : `${baseWeek(key)}-hafta o'lchovi`;
+const weekOf = n => {
+  if (isBase(n) && !Z.DRILLS['base' + n]) Z.DRILLS['base' + n] = { ...Z.DRILLS.base8, t: baseName('b' + n) };
+  if (Z.WEEKS[n]) return Z.WEEKS[n];
+  const T = Z.WEEKS.filter(W => W && !isBase(W.n)).map(W => W.testDrill), i = n - 17, id = isBase(n) ? 'base' + n : T[(i - Math.floor(i / 8)) % T.length], D = Z.DRILLS[id];
+  return { n, title: 'Shaxsiy reja', stage: 3, col: '#B9A2FF', img: 'i-osish', short: "Eng sust 3 ko'nikma navbat bilan", daily: "Ilova oxirgi 4 haftadagi eng sust 3 ko'nikmangizni navbat bilan beradi.",
+    test: isBase(n) ? "5 qismli o'lchov: boshlang'ich natija bilan yana solishtirasiz." : `${D.t}: ${D.s}.`, sign: "Sust ko'nikma foizi 4 hafta oldingidan yuqori.", drill: personal, testDrill: id };
+};
+Z.weekOf = weekOf;
+/* the three weakest skills of the last 4 weeks take turns; today's own results do not change today's choice */
+const personal = d => {
+  const t = today(), from = addDays(t, -28), res = allRes().filter(r => r.date >= from && r.date < t);
+  const rank = SK.filter(s => s.core).map(s => { const v = res.flatMap(r => s.k.map(sp => skScore(r, sp))).filter(x => x != null); return { id: s.drill, a: v.length ? v.reduce((x, y) => x + y, 0) / v.length : .5 }; }).sort((x, y) => x.a - y.a);
+  return rank[d % 3].id;
+};
+Z.personal = personal;
+const weekImg = (W, cls, fall) => Z.img(W.img || 'h-' + W.n, fall, cls);
+const weekKick = (w, test) => w > 8 ? { kick: `${w}-hafta${test ? ' sinovi' : ''}` } : {};
+const fold = (t, s, html) => html ? `<details class="fold"><summary><div><b>${esc(t)}</b><span class="mut">${esc(s)}</span></div>${svg('chev', 2.4, 20)}</summary>${html}</details>` : '';
 const dayOf = k => S().days[k] || (S().days[k] = { c: {}, res: [] });
-const testKey = w => w == 8 ? 'b8' : 'w' + w;
+const testKey = w => (isBase(w) ? 'b' : 'w') + w;
 const baseDone = key => { const t = S().tests[key]; return t && t.parts && ['words', 'room', 'focus', 'math', 'sudoku'].every(p => t.parts[p]); };
 const todayDrill = p => {
-  if (p.pre || p.after) return null;
-  const W = Z.WEEKS[p.week];
+  if (p.pre) return null;
+  const W = weekOf(p.week);
+  if ((S().days[today()] || {}).busy) { const id = W.drill(p.dow == 6 ? 0 : p.dow); return { id: Z.SHORT[id] || id, busy: true }; }
   if (p.dow == 6) return { id: W.testDrill, test: true };
   if (p.week == 1 && p.dow == 0 && !baseDone('b0')) return { id: 'base0', base: true };
   return { id: W.drill(p.dow) };
@@ -122,36 +147,48 @@ const linkPend = (p, score) => {
   const h = stageOf(p), n = p.items.length, first = !(p.hist && p.hist.length), out = { first: first ? null : p.hist[0].ok, lvs: [] };
   const rec = { h, ok: score, n, kind: p.kind, d: today() };
   let r = null;
-  if (p.test) { r = S().tests[p.test]; if (r) { if (first) { r.later = score; r.ts2 = Date.now(); } (r.rec = r.rec || []).push(rec); Z.save('test', p.test); } }
+  if (p.test) { r = S().tests[p.test]; if (r) { r.ts2 = Date.now(); if (first) r.later = score; (r.rec = r.rec || []).push(rec); Z.save('test', p.test); } }
   else { const d = S().days[p.date]; r = d && d.res.find(x => x.pend == p.id || x.pend2 == p.id); if (r) { if (first && (r.k == 'link' || r.k == 'words' || r.k == 'palace')) r.later = score; (r.rec = r.rec || []).push(rec); } }
   if (first && p.lv && Z.LEVELS[p.lv]) { const u = Z.lvUpdate(p.lv, n ? score / n : 0); const lv = { key: u.key, from: u.from, to: u.to, note: u.note }; out.lvs.push(lv); if (r) (r.lvs = r.lvs || []).push(lv); }
-  if (r && !p.test) Z.save('day', p.date);
+  if (r && !p.test) { S().days[p.date].ts = Date.now(); Z.save('day', p.date); }
   p.hist = [...(p.hist || []), { h, ok: score, d: today() }];
   const nx = (p.st || 0) + 1;
   if (p.stages && nx < p.stages.length) { p.st = nx; p.hours = p.stages[nx]; p.due = Math.max(dueAt(p.made, p.stages[nx]), dueAt(Date.now(), p.stages[nx] - h)); }
-  else S().pend = S().pend.filter(x => x.id != p.id);
+  else Z.dropPend([p.id]);
   Z.save('pend');
   return out;
 };
 
 /* ---------- streaks and stats ---------- */
 const doneDay = k => { const d = S().days[k]; return !!(d && d.c && d.c.m); };
-const streak = () => {
-  let k = today(), n = 0; if (!doneDay(k)) k = addDays(k, -1);
-  while (doneDay(k)) { n++; k = addDays(k, -1); }
-  return n;
+/* One missed day a week is a rest day and does not break the streak. It is worked out forward from the stored days,
+   so the answer for a past day never changes: a missed day is forgiven when the last forgiven one was 7 or more days before. */
+const REST = 7;
+const streakInfo = () => {
+  const t = today(), ks = Object.keys(S().days).filter(k => k <= t && doneDay(k)).sort(), rest = new Set();
+  let run = 0, best = 0, prev = null, lr = null;
+  const free = k => !lr || diff(lr, k) >= REST;
+  for (const k of ks) {
+    const g = prev ? diff(prev, k) : 0, miss = addDays(k, -1);
+    if (g == 1) run++;
+    else if (g == 2 && free(miss)) { run++; lr = miss; rest.add(miss); }
+    else { run = 1; lr = null; }
+    best = Math.max(best, run); prev = k;
+  }
+  const g = prev ? diff(prev, t) : 9, y = addDays(t, -1); let saved = false;
+  if (g == 2 && free(y)) { saved = true; rest.add(y); } else if (g > 1) run = 0;
+  return { cur: run, best, rest, saved };
 };
-const bestStreak = () => {
-  const ks = Object.keys(S().days).filter(doneDay).sort(); let best = 0, run = 0, prev = null;
-  for (const k of ks) { run = prev && diff(prev, k) == 1 ? run + 1 : 1; best = Math.max(best, run); prev = k; }
-  return best;
-};
+Z.streakInfo = streakInfo;
+const streak = () => streakInfo().cur;
+const bestStreak = () => streakInfo().best;
 
 /* ---------- navigation ---------- */
 const TABS = ['home', 'drills', 'tests', 'grow'];
 let stack = [], cur = null, cleanups = [];
 const SCR = {};
 function show(name, arg, how = 'tab') {
+  stale = false;
   cleanups.forEach(f => f()); cleanups = [];
   Z.closeSheet(true);
   const old = $('#view .scr:last-child'), el = document.createElement('div');
@@ -174,7 +211,11 @@ function show(name, arg, how = 'tab') {
 Z.go = (name, arg) => { if (TABS.includes(name)) { stack = []; show(name, arg, 'tab'); } else { stack.push(cur); show(name, arg, 'push'); } };
 Z.back = () => { const p = stack.pop() || { name: 'home' }; show(p.name, p.arg, 'pop'); };
 Z.home = (tab = 'home') => { stack = []; show(tab, null, 'pop'); };
-const rerender = () => { if (cur && TABS.includes(cur.name)) show(cur.name, cur.arg, 'none'); };
+/* while a sheet is open the redraw waits, so typed text is not lost; it runs once the sheet closes */
+let stale = false;
+const openSheet = () => $('.shwrap:not([data-closing])');
+Z.sheetClosed = () => { if (stale) rerender(); };
+const rerender = () => { if (openSheet()) { stale = true; return; } if (cur && TABS.includes(cur.name)) show(cur.name, cur.arg, 'none'); };
 Z.rerender = rerender;
 
 /* ---------- start activities ---------- */
@@ -182,12 +223,13 @@ const XKEY = { xPause: 'pause', xNo: 'no', xVoice: 'voice', xTalk: 'talk', xCont
 Z.start = (id, ctx = {}) => {
   const xk = XKEY[id], pr = S().profile;
   if (xk && !window.__NOLESSON && !(pr.xSeen || []).includes(xk) && Z.XLESSONS[xk]) { pr.xSeen = [...(pr.xSeen || []), xk]; Z.save('profile'); return lessonSheet(0, () => Z.start(id, ctx), { ...Z.XLESSONS[xk], kick: 'Qisqa dars, 1 daqiqa' }); }
-  if (id == 'base0' || id == 'base8') return Z.go('base', { key: id == 'base0' ? 'b0' : 'b8', ctx });
+  if (/^base\d+$/.test(id)) return Z.go('base', { key: 'b' + id.slice(4), ctx });
+  if (ctx.mode == 'test' && !ctx.again && S().tests[ctx.testKey]) return Z.confirm("Qayta topshirasizmi?", `Oldingi natija: ${esc(sumText(S().tests[ctx.testKey]))}. Yangisi uning o'rniga yoziladi.`, 'Ha, qayta', "Yo'q", () => Z.start(id, { ...ctx, again: 1 }));
   Z.go('run', { id, ctx });
 };
 const store = (id, ctx, r) => {
   const t = today(), rec = { ...r, d: id, ts: Date.now() };
-  if (ctx.mode == 'test') { S().tests[ctx.testKey] = { ...rec, date: t }; Z.save('test', ctx.testKey); }
+  if (ctx.mode == 'test') { S().tests[ctx.testKey] = { ...rec, date: t }; Z.save('test', ctx.testKey); const old = S().pend.filter(x => x.test == ctx.testKey && x.id != r.pend).map(x => x.id); if (old.length) Z.dropPend(old); }
   if (ctx.mode == 'part') { const tk = S().tests[ctx.baseKey] || (S().tests[ctx.baseKey] = { parts: {} }); tk.parts[ctx.part] = rec; tk.ts = Date.now(); Z.save('test', ctx.baseKey); }
   if (ctx.mode == 'daily' || ctx.mode == 'free' || ctx.mode == 'test') {
     const d = dayOf(t);
@@ -255,7 +297,7 @@ SCR.result = (el, { id, ctx, r }) => {
   let cmp = '', good = false;
   if (prev) {
     const [pv, , , ptag] = mainNum(prev), ps = Z.score(prev);
-    const same = (ptag || '') == (tag || '') && (prev.n || prev.of || 0) == (r.n || r.of || 0);
+    const same = (ptag || '') == (tag || '') && (prev.n || prev.of || 0) == (r.n || r.of || 0) && (r.k != 'breath' || prev.min == r.min);
     if (same && typeof num == 'number' && typeof pv == 'number') { const better = low ? num < pv : num > pv; good = better && (sc == null || sc >= .6); cmp = num == pv ? `O'tgan safar ham ${pv} edi` : better ? `O'tgan safardan yaxshi: oldin ${pv} edi` : `O'tgan safar ${pv} edi. Bu normal, natija oyma-oy o'sadi.`; }
     else if (sc != null && ps != null) { const a = Math.round(sc * 100), b = Math.round(ps * 100); good = a > b && sc >= .6; cmp = a == b ? `O'tgan safar ham ${b}% edi` : a > b ? `O'tgan safardan yaxshi: ${b}% edi, endi ${a}%` : `O'tgan safar ${b}% edi. Qiyinlik o'zgargan bo'lishi mumkin, bu normal.`; }
   }
@@ -290,74 +332,80 @@ SCR.result = (el, { id, ctx, r }) => {
 const greet = () => { const h = new Date().getHours(); return h < 11 ? 'Xayrli tong' : h < 17 ? 'Xayrli kun' : 'Xayrli kech'; };
 SCR.home = el => {
   const p = plan(), t = today(), d = S().days[t] || { c: {} }, c = d.c || {};
-  const done = [!!c.b, !!c.m, !!c.y], st = streak();
-  let top = `<div class="bar"><div class="hello">${greet()}<b>Jumabek</b></div>
+  const done = [!!c.b, !!c.m, !!c.y], SI = streakInfo(), st = SI.cur;
+  let top = `<div class="bar"><div class="hello">${greet()}<b>${esc(S().profile.name || 'Ziyrak')}</b></div>
   <div class="row" style="gap:10px"><span class="flame">${Z.flame()}<span class="num" id="streak">${st}</span></span><button class="icobtn" data-go="settings" aria-label="Sozlamalar">${Z.img('i-sozlama', svg('gear', 2), 'gearimg')}</button></div></div>`;
   if (p.pre) {
     el.innerHTML = top + (Z.has('x-kutish') ? `<div class="herob">${Z.img('x-kutish', '')}</div>` : Z.eye([0, 0, 0], true)) + `<div class="weekname"><span class="chip"><span class="dot"></span>Reja ${p.left} kundan keyin boshlanadi</span>
-    <div class="disp">${nice(p.start)}, dushanba</div><div class="sub" style="margin-top:6px">8 hafta: diqqat, kuzatish va xotira. Kuniga 25-30 daqiqa.</div></div>
+    <div class="disp">${nice(p.start)}, dushanba</div><div class="sub" style="margin-top:6px">Ikki bosqich, 16 hafta: diqqat, kuzatish, xotira va fikrlash. Kuniga 25-30 daqiqa.</div></div>
     ${pendCards()}${factCard()}${xCard()}
     <div class="sect"><h2 class="disp">Hozirdan tayyorlaning</h2></div>
     <div class="list">
-      ${listBtn(baseDone('b0') ? 'check' : 'flask', baseDone('b0') ? "Boshlang'ich o'lchov bajarildi" : "Boshlang'ich o'lchovni hozir qilish", baseDone('b0') ? "4-yanvar o'rniga shu natija bilan solishtiriladi" : '5 qism, 25 daqiqa. Natijani 8-haftada solishtirasiz', 'start:base0', 'i-olchov')}
+      ${listBtn(baseDone('b0') ? 'check' : 'flask', baseDone('b0') ? "Boshlang'ich o'lchov bajarildi" : "Boshlang'ich o'lchovni hozir qilish", baseDone('b0') ? `${nice(p.start)} o'rniga shu natija bilan solishtiriladi` : '5 qism, 25 daqiqa. Natijani 8-haftada solishtirasiz', 'start:base0', 'i-olchov')}
       ${listBtn('target', 'Mashqlarni sinab ko\'rish', "Rasm, so'z, raqam, Sudoku va boshqalar", 'go:drills', 'i-mashqlar')}
       ${listBtn('cal', 'Boshlanish sanasini o\'zgartirish', `Hozir: ${nice(p.start)}`, 'go:settings', 'i-kalendar')}
     </div>`;
     mountHome(el, [0, 0, 0]);
     return;
   }
-  if (p.after) {
-    el.innerHTML = top + (Z.has('x-bosqich') ? `<div class="herob wide">${Z.img('x-bosqich', '')}</div>` : Z.eye([1, 1, 1])) + `<div class="weekname"><span class="chip"><span class="dot"></span>1-bosqich tugadi</span><div class="disp">2 oylik qism yakunlandi</div>
-    <div class="sub" style="margin-top:6px">Keyingi oylar (fikrlash, odamlar, strategiya) ilovaga tez orada qo'shiladi.</div></div>${pendCards()}${factCard()}${reportTeaser(p)}${xCard()}
-    <div class="list" style="margin-top:22px">${listBtn('trophy', "Natijalarni solishtirish", "4-yanvar va 8-hafta yonma-yon", 'go:grow', 'x-olchov8')}${listBtn('target', 'Erkin mashqlar', 'Mashqlarni davom ettirish', 'go:drills', 'i-mashqlar')}</div>`;
-    mountHome(el, [1, 1, 1]); return;
-  }
-  const W = Z.WEEKS[p.week], td = todayDrill(p), D = Z.DRILLS[td.id], topic = Z.TOPICS[p.dow];
+  const W = weekOf(p.week), td = todayDrill(p), D = Z.DRILLS[td.id], topic = Z.TOPICS[p.dow];
   const weekStart = addDays(p.start, (p.week - 1) * 7);
-  const beads = SH.map((s, i) => { const k = addDays(weekStart, i), ok = doneDay(k), now = k == t; return `<div class="bd ${ok ? 'ok' : ''} ${now ? 'now' : ''} ${i == 6 && !ok ? 'sun' : ''} ${!ok && !now && k < t ? 'miss' : ''}"><i>${ok ? svg('check', 3.2, 18) : i == 6 ? svg('flask', 2.2, 18) : parse(k).getDate()}</i>${s}</div>`; }).join('');
+  const beads = SH.map((s, i) => { const k = addDays(weekStart, i), ok = doneDay(k), now = k == t, rs = SI.rest.has(k); return `<div class="bd ${ok ? 'ok' : ''} ${now ? 'now' : ''} ${i == 6 && !ok ? 'sun' : ''} ${rs ? 'rest' : !ok && !now && k < t ? 'miss' : ''}"${rs ? ' title="Dam kuni"' : ''}><i>${ok ? svg('check', 3.2, 18) : rs ? svg('pause', 2.6, 18) : i == 6 ? svg('flask', 2.2, 18) : parse(k).getDate()}</i>${s}</div>`; }).join('');
   const pct = SH.filter((_, i) => doneDay(addDays(weekStart, i))).length;
   const mres = (d.res || []).filter(r => !r.free).pop();
   const tasks = [
-    { i: 0, ic: 'book', img: 'i-bilim', t: p.dow == 6 ? 'Bilim: takrorlash' : 'Bilim, 10 daqiqa', b: topic.t, dsc: (d.fact && p.dow != 6) ? `Fakt: ${d.fact}` : topic.d, act: 'bilim' },
-    { i: 1, ic: 'target', img: 'i-mashq', t: td.test ? 'Haftalik sinov' : td.base ? "Boshlang'ich o'lchov" : 'Haftaning mashqi', b: td.test || td.base ? D.s : drillSub(td.id).replace(/^\d+-daraja: /, ''), dsc: c.m && mres ? `Natija: ${sumText(mres)}` : td.test ? W.test : td.base ? "Birinchi kun: 5 ta o'lchov. Keyin ular bilan o'sishingiz solishtiriladi." : W.daily, act: 'mashq' },
-    { i: 2, ic: 'pen', img: 'i-yozuv', t: 'Kun yozuvi', b: '1 daqiqa', dsc: d.note ? `Yozuv: ${d.note}` : 'Bugungi natija va bitta kuzatuv.', act: 'yozuv' }
+    { i: 0, ic: 'book', img: 'i-bilim', t: p.dow == 6 ? 'Bilim: takrorlash' : `Bilim, ${td.busy ? 3 : 10} daqiqa`, b: topic.t, dsc: (d.fact && p.dow != 6) ? `Fakt: ${d.fact}` : topic.d, act: 'bilim' },
+    { i: 1, ic: 'target', img: 'i-mashq', t: td.test ? 'Haftalik sinov' : td.base ? "Boshlang'ich o'lchov" : 'Haftaning mashqi', b: td.test || td.base ? D.s : drillSub(td.id).replace(/^\d+-daraja: /, ''), dsc: c.m && mres ? `Natija: ${sumText(mres)}` : td.busy ? 'Qisqa variant, 3-5 daqiqa.' : td.test ? W.test : td.base ? "Birinchi kun: 5 ta o'lchov. Keyin ular bilan o'sishingiz solishtiriladi." : W.daily, act: 'mashq' },
+    { i: 2, ic: 'pen', img: 'i-yozuv', t: 'Kundalik', b: td.busy ? '1 daqiqa' : '2 daqiqa', dsc: d.note ? `Yozuv: ${d.note}` : 'Bugungi natija va bitta kuzatuv.', act: 'yozuv' }
   ];
-  el.innerHTML = top + Z.eye(done) + `<div class="weekname"><span class="chip" style="color:${W.col};background:${W.col}1f"><span class="dot"></span>1-bosqich, poydevor · ${p.week}-hafta</span>
+  el.innerHTML = top + Z.eye(done) + `<div class="weekname"><span class="chip" style="color:${W.col};background:${W.col}1f"><span class="dot"></span>${STAGE[stageNo(p.week)]} · ${p.week}-hafta</span>
   <div class="disp">${esc(W.title)}</div><div class="sub" style="margin-top:6px">${UZD[p.dow]}, ${nice(t)}. Bugun <b class="num" id="cnt" style="color:var(--ink)">${done.filter(Boolean).length}</b> / 3 bajarildi</div></div>
   <div class="beads" style="--pr:${Math.max(0, (pct - .5) / 6 * 100)}%">${beads}</div>
-  ${reportTeaser(p)}${pendCards()}${factCard()}
-  <div class="sect"><h2 class="disp">Bugungi ish</h2><span class="mut">25-30 daqiqa</span></div>
+  ${SI.saved && !done[1] ? `<p class="restnote">Kecha dam kuni bo'ldi, ${st} kunlik seriya saqlandi. Bugun qisqa mashq ham yetadi.</p>` : ''}
+  ${p.week <= 2 && !td.base && !baseDone('b0') ? `<div class="list" style="margin-top:16px">${listBtn('flask', "Boshlang'ich o'lchov qilinmagan", "5 qism, 25 daqiqa. Usiz 8-haftada o'sishni solishtirib bo'lmaydi", 'start:base0', 'i-olchov')}</div>` : ''}${newStage(p)}${reportTeaser(p)}${pendCards()}${factCard()}
+  <div class="sect"><h2 class="disp">Bugungi ish</h2><span class="mut">${td.busy ? '8-10' : td.base ? '35-40' : '25-30'} daqiqa${revMin() ? `, takrorlash ~${revMin()}` : ''}</span></div>
+  ${done[1] ? '' : `<div class="busyrow"><div><b>${td.busy ? 'Band kun rejimi' : 'Bugun vaqtingiz kammi?'}</b><div class="mut">${td.busy ? `Qisqa mashq ham seriyani saqlaydi.${p.dow == 6 ? ' Haftalik sinov Sinovlar sahifasida kutadi.' : ''}` : 'Qisqa variant, seriya saqlanadi'}</div></div><button class="chipbtn ${td.busy ? 'on' : ''}" data-busy>${td.busy ? "To'liq reja" : 'Band kunim'}</button></div>`}
   <div class="trail">${tasks.map(k => `<div class="task ${done[k.i] ? 'done' : ''}" data-i="${k.i}">
     <button class="node" data-chk="${k.i}" aria-label="${done[k.i] ? 'Belgini olib tashlash' : 'Bajarildi deb belgilash'}">${done[k.i] ? Z.TICK : Z.img(k.img, svg(k.ic, 2), 'nodeimg')}</button>
     <div class="tbody" data-act="${k.act}"><div class="tt">${esc(k.t)}<span class="badge">${esc(k.b)}</span></div><div class="td">${esc(k.dsc)}</div>
     ${k.i == 1 && !done[1] ? `<div class="focus"><div class="row"><div class="dico">${Z.img(td.test ? 'x-yakshanba' : Z.DIMG[td.id] || 'i-mashq', svg(D.ic, 2))}</div><div><b>${esc(D.t)}</b><div class="mut" style="color:#D9CEFF">${esc(td.test || td.base ? D.s : drillSub(td.id))}</div></div></div><div class="row"><button class="cta" data-start="1">${svg('play')}${td.test ? 'Sinovni boshlash' : td.base ? "O'lchovni boshlash" : 'Mashqni boshlash'}</button></div>
-    ${W.alt && !td.test ? `<button class="linkbtn" data-alt="${W.alt}">Yoki ilova ichidagi rasm bilan</button>` : ''}</div>` : ''}</div></div>`).join('')}</div>
-  ${missionCard(p, d)}
+    ${W.alt && !td.test && !td.busy ? `<button class="linkbtn" data-alt="${W.alt}">Yoki ilova ichidagi rasm bilan</button>` : ''}</div>` : ''}</div></div>`).join('')}</div>
+  ${moreOpen(d, p, () => `${missionCard(p, d)}
   ${xCard()}
-  ${p.dow != 6 ? `<div class="teaser" data-go="tests"><div class="ic">${Z.img('x-yakshanba', svg('flask', 2))}</div><div><div style="font-weight:800">Yakshanba: haftalik sinov</div><div class="mut">${esc(W.test)}</div></div></div>` : ''}`;
+  ${p.dow != 6 ? `<div class="teaser" data-go="tests"><div class="ic">${Z.img('x-yakshanba', svg('flask', 2))}</div><div><div style="font-weight:800">Yakshanba: haftalik sinov</div><div class="mut">${esc(W.test)}</div></div></div>` : ''}`)}`;
   mountHome(el, done);
-  $$('[data-start]', el).forEach(b => b.onclick = () => Z.start(td.id, td.test ? { mode: 'test', testKey: testKey(p.week), today: 1, test: 1 } : td.base ? { mode: 'daily', today: 1 } : { mode: 'daily' }));
+  const mb = $('#more', el); if (mb) mb.onclick = () => { const pr = S().profile, on = !pr.moreOpen; pr.moreOpen = on ? 1 : 0; Z.save('profile'); mb.setAttribute('aria-expanded', on); $('#morebox', el).hidden = !on; Z.buzz(8); };
+  $$('[data-start]', el).forEach(b => b.onclick = () => Z.start(td.id, td.test ? { mode: 'test', testKey: testKey(p.week), today: 1, test: 1, ...weekKick(p.week, 1) } : td.base ? { mode: 'daily', today: 1 } : { mode: 'daily', ...weekKick(p.week) }));
   $$('[data-alt]', el).forEach(b => b.onclick = () => Z.start(b.dataset.alt, { mode: 'daily' }));
   $$('[data-act]', el).forEach(b => b.onclick = e => {
     if (e.target.closest('button')) return;
     const a = b.dataset.act; if (a == 'bilim') bilimSheet(p); if (a == 'yozuv') yozuvSheet(); if (a == 'mashq' && done[1]) Z.go('day', t);
   });
   $$('[data-chk]', el).forEach(b => b.onclick = () => toggleTask(+b.dataset.chk, b, el));
-  maybeLesson(p);
+  const bz = $('[data-busy]', el); if (bz) bz.onclick = () => { const x = dayOf(t); x.busy = x.busy ? 0 : 1; x.ts = Date.now(); Z.save('day', t); Z.buzz(12); rerender(); };
+  if (!td.busy) maybeLesson(p);
 };
+/* the first two days of a new stage */
+const newStage = p => (p.week == 9 || p.week == 17) && p.dow <= 1 ? `<div class="list" style="margin-top:16px">${listBtn('trophy', `${stageNo(p.week) - 1}-bosqich tugadi`, p.week == 9 ? "Endi 2-bosqich: hisob, mantiq, tartib va bosim. O'sishingizni ko'ring" : "Endi shaxsiy reja: har kuni eng sust ko'nikmalaringiz. O'sishingizni ko'ring", 'go:grow', 'x-bosqich')}</div>` : '';
+/* rough minutes for the reviews that are due now */
+const revMin = () => S().pend.filter(x => x.due <= Date.now()).length * 2 + Math.ceil(Math.min(5, dueFacts().length) / 2);
+/* everything beyond the 3 daily tasks, folded; the choice is remembered */
+const moreOpen = (d, p, html) => { const on = !!S().profile.moreOpen, m = d.mis && d.mis.w == p.week;
+  return `<button class="morebtn" id="more" aria-expanded="${on}" aria-controls="morebox"><div><b>Qo'shimcha, ixtiyoriy</b><span class="mut">Xarakter yo'li ${xDone()}/3, hayotiy topshiriq${m ? ' bajarildi' : ''}</span></div>${svg('chev', 2.4, 20)}</button><div class="more" id="morebox" ${on ? '' : 'hidden'}>${html()}</div>`; };
 /* ---------- xarakter yo'li: home card ---------- */
+const xDone = () => { const t = today(), d = S().days[t] || {}, x = d.x || {}; return [x.f, x.l, Z.braveToday(t).done].filter(Boolean).length; };
 const xWeek = () => { const pr = S().profile; if (!pr.xStart) { pr.xStart = today(); Z.save('profile'); } return Math.max(1, Math.floor(diff(pr.xStart, today()) / 7) + 1); };
 const planTxt = st => st == 'plan' ? 'Rejani tekshirish' : st == 'done' ? 'Reja tekshirildi' : 'Kun rejasi';
 const xCard = () => {
   const t = today(), d = S().days[t] || {}, x = d.x || {}, wk = xWeek(), F = Z.xFocus(wk);
   const br = Z.braveToday(t), jr = !!(d.jr && (d.jr.a || d.jr.b || d.jr.c)), ps = Z.planState(t);
-  const n = [x.f, x.l, br.done, jr].filter(Boolean).length;
+  const n = xDone();
   const urg = (x.urges || []).length;
-  return `<div class="xcard" style="--xp:${n / 4}"><div class="row sp"><div><div class="kick">Xarakter yo'li, ${wk}-hafta</div><h2 class="disp">${esc(F.t)}</h2></div><div class="xring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="r0"/><circle cx="22" cy="22" r="18" class="r1"/></svg><b class="num">${n}/4</b></div></div>
-  <button class="xrow ${x.f ? 'done' : ''}" data-xs="${F.id}"><div class="dico">${Z.img(F.img, svg(F.ic, 2))}</div><div class="xt"><b>${x.f ? 'Mashq bajarildi' : 'Haftaning mashqi'}</b><span>${esc(F.id == 'xTime' ? planTxt(ps) : drillSub(F.id))}</span></div><i class="xgo">${x.f ? svg('check', 3, 16) : svg('play', 2.4, 16)}</i></button>
+  return `<div class="xcard" style="--xp:${n / 3}"><div class="row sp"><div><div class="kick">Xarakter yo'li, ${wk}-hafta</div><h2 class="disp">${esc(F.t)}</h2></div><div class="xring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="r0"/><circle cx="22" cy="22" r="18" class="r1"/></svg><b class="num">${n}/3</b></div></div>
+  <button class="xrow ${x.f ? 'done' : ''}" data-xs="${F.id}"><div class="dico">${Z.img(F.img, svg(F.ic, 2))}</div><div class="xt"><b>${x.f ? 'Xarakter mashqi bajarildi' : 'Xarakter mashqi'}</b><span>${esc(F.id == 'xTime' ? planTxt(ps) : drillSub(F.id))}</span></div><i class="xgo">${x.f ? svg('check', 3, 16) : svg('play', 2.4, 16)}</i></button>
   <button class="xrow ${x.l ? 'done' : ''}" data-xl><div class="xbox">${x.l ? svg('check', 3, 16) : ''}</div><div class="xt"><b>Hayotda</b><span>${esc(F.life)}</span></div></button>
   <button class="xrow ${br.done ? 'done' : ''}" data-xb><div class="dico">${Z.img('i-yulduz', svg('spark', 2))}</div><div class="xt"><b>${br.done || br.part ? `Jasorat: qo'rquv ${br.b} → ${br.a}` : br.fail ? 'Jasorat: ertaga yana' : br.plan ? 'Jasorat rejalandi: natijani belgilang' : 'Bugungi jasorat'}</b><span>${esc(Z.braveText(br))}</span></div></button>
-  <div class="xchips"><button class="chipbtn ${ps == 'done' ? 'on' : ''}" data-xt>${svg('cal', 2, 15)}${planTxt(ps)}</button><button class="chipbtn" data-xu>${svg('pause', 2, 15)}To'xta${urg ? ` (${urg})` : ''}</button><button class="chipbtn ${jr ? 'on' : ''}" data-xj>${svg('pen', 2, 15)}Kundalik</button></div></div>`;
+  <div class="xchips"><button class="chipbtn ${ps == 'done' ? 'on' : ''}" data-xt>${svg('cal', 2, 15)}${planTxt(ps)}</button><button class="chipbtn" data-xu>${svg('pause', 2, 15)}To'xta${urg ? ` (${urg})` : ''}</button>${plan().pre ? `<button class="chipbtn ${jr ? 'on' : ''}" data-xj>${svg('pen', 2, 15)}Kundalik</button>` : ''}</div></div>`;
 };
 function mountX(el) {
   const t = today(), F = Z.xFocus(xWeek());
@@ -391,8 +439,8 @@ function pendCards(all) {
   const t = Date.now(), due = L.filter(p => p.due <= t), soon = L.filter(p => p.due > t && (all || p.due - t < 3 * 3600e3)), later = L.filter(p => p.due > t && !soon.includes(p));
   const card = p => { const d = p.due <= t, h = stageOf(p), long = h >= 24;
     return `<div class="pend ${d ? 'due' : ''}"><div class="ic">${Z.img(d ? 'x-eslash' : 'i-eslatma', svg('bell', 2))}</div><div style="flex:1"><div style="font-weight:800">${d ? (long ? 'Takrorlash vaqti' : 'Eslash vaqti keldi') : long ? 'Takrorlash kutilmoqda' : 'Eslash kutilmoqda'}</div><div class="mut">${esc(p.label)}, ${agoTxt(h)}dan keyin${d ? '' : `: <span data-due="${p.due}">${dueTxt(p.due)}</span>`}</div></div>${d ? `<button class="cta sm" data-pend="${p.id}">${long ? 'Takrorlash' : 'Eslash'}</button>` : long ? '' : `<button class="linkbtn" data-pend="${p.id}">Hozir</button>`}</div>`; };
-  let html = [...(all ? due : due.slice(0, 3)), ...soon].map(card).join('');
-  if (!all && due.length > 3) html += `<button class="linkbtn more" data-go="tests">Yana ${due.length - 3} ta takrorlash navbatda</button>`;
+  let html = [...(all ? due : due.slice(0, 1)), ...soon].map(card).join('');
+  if (!all && due.length > 1) html += `<button class="linkbtn more" data-go="tests">Yana ${due.length - 1} ta takrorlash navbatda</button>`;
   if (all) html += later.map(card).join('');
   else if (later.length) { const k = keyOf(new Date(later[0].due)), n = later.filter(x => keyOf(new Date(x.due)) == k).length; html += `<div class="nextrev">${svg('cal', 2, 16)}<span>Keyingi takrorlash: ${nice(k)}, ${n} ta</span></div>`; }
   return html;
@@ -404,9 +452,9 @@ const srs = () => S().srs || (S().srs = { cards: [] });
 Z.srs = srs;
 const factCardSave = (k, f, q, topic) => {
   const C = srs(); let c = C.cards.find(x => x.id == k);
-  if (!f) { if (c) { C.cards = C.cards.filter(x => x !== c); Z.save('srs'); } return; }
+  if (!f) { if (c) { C.cards = C.cards.filter(x => x !== c); C.del = { ...(C.del || {}), [k]: Date.now() }; Z.save('srs'); } return; }
   if (!c) { c = { id: k, box: 0, due: addDays(k, 1), made: k, n: 0, ok: 0 }; C.cards.push(c); }
-  c.f = f.slice(0, 400); c.q = (q || '').slice(0, 200); c.t = topic; Z.save('srs');
+  c.f = f.slice(0, 400); c.q = (q || '').slice(0, 200); c.t = topic; c.ts = Date.now(); Z.save('srs');
 };
 const dueFacts = () => srs().cards.filter(c => c.due <= today()).sort((a, b) => a.due < b.due ? -1 : 1);
 const factCard = () => { const n = dueFacts().length; if (!n) return '';
@@ -426,7 +474,7 @@ function factSheet() {
       <p class="sub" style="margin:10px 0">Avval o'zingiz ichingizda ayting, keyin oching.</p><div class="fback" id="fb" hidden>${esc(c.f)}</div>
       <button class="cta" id="fs" style="margin-top:12px">Javobni ko'rish</button><div class="pair" id="fg" hidden style="margin-top:12px"><button class="cta" id="fy">Esladim</button><button class="cta ghost" id="fn">Esdan chiqibdi</button></div>`;
       $('#fs', box).onclick = () => { $('#fb', box).hidden = false; $('#fs', box).remove(); $('#fg', box).hidden = false; if (!Z.RM) $('#fb', box).animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300 }); };
-      const grade = yes => { c.n = (c.n || 0) + 1; if (yes) { c.ok = (c.ok || 0) + 1; c.box = Math.min(INT.length - 1, (c.box || 0) + 1); got++; Z.ping(990, .1); } else c.box = 0; c.due = addDays(today(), INT[c.box]); c.last = today(); Z.save('srs'); i++; step(); };
+      const grade = yes => { c.n = (c.n || 0) + 1; if (yes) { c.ok = (c.ok || 0) + 1; c.box = Math.min(INT.length - 1, (c.box || 0) + 1); got++; Z.ping(990, .1); } else c.box = 0; c.due = addDays(today(), INT[c.box]); c.last = today(); c.ts = Date.now(); Z.save('srs'); i++; step(); };
       $('#fy', box).onclick = () => grade(1); $('#fn', box).onclick = () => grade(0);
     };
     step();
@@ -453,13 +501,13 @@ Z.lessonSheet = lessonSheet;
 let lessonAsked = 0;
 const maybeLesson = p => {
   const pr = S().profile;
-  if (window.__NOLESSON || p.pre || p.after || lessonAsked == p.week || (pr.lessonsSeen || []).includes(p.week)) return;
+  if (window.__NOLESSON || p.pre || !Z.LESSONS[p.week] || lessonAsked == p.week || (pr.lessonsSeen || []).includes(p.week)) return;
   lessonAsked = p.week;
   setTimeout(() => { if (cur && cur.name == 'home' && !$('.shwrap')) lessonSheet(p.week); }, 1100);
 };
 
 /* ---------- real-life mission ---------- */
-const missionOf = p => { const L = Z.MISSIONS && Z.MISSIONS[p.week]; return L ? L[p.dow % L.length] : null; };
+const missionOf = p => { const L = Z.MISSIONS && Z.MISSIONS[(p.week - 1) % 16 + 1]; return L ? L[p.dow % L.length] : null; };
 const missionCard = (p, d) => {
   const M = missionOf(p); if (!M) return '';
   const m = d.mis && d.mis.w == p.week ? d.mis : null;
@@ -491,8 +539,7 @@ function missionSheet(p) {
 const repSeen = w => (S().profile.repSeen || []).includes(w);
 const reportTeaser = p => {
   let w = 0;
-  if (p.after) w = repSeen(8) ? 0 : 8;
-  else if (!p.pre && p.week >= 2 && p.dow <= 1 && !repSeen(p.week - 1)) w = p.week - 1;
+  if (!p.pre && p.week >= 2 && p.dow <= 1 && !repSeen(p.week - 1)) w = p.week - 1;
   else if (!p.pre && p.dow == 6 && S().tests[testKey(p.week)] && !repSeen(p.week)) w = p.week;
   if (!w) return '';
   return `<button class="teaser rep" data-rep="${w}"><div class="ic">${Z.img('i-osish', svg('trophy', 2))}</div><div style="flex:1;text-align:left"><div style="font-weight:800">${w}-hafta hisobi tayyor</div><div class="mut">Darajalar, rekordlar va eng sust ko'nikma</div></div>${svg('chev', 2.2, 20)}</button>`;
@@ -538,19 +585,20 @@ function bilimSheet(p) {
     });
     return;
   }
+  const mins = d.busy ? 3 : 10;
   const img = ['m-fan', 'm-tarix', 'm-geografiya', 'm-psixologiya', 'm-sanat', 'm-texnika'][p.dow];
   Z.sheet(`<div class="shhead">${Z.img(img, `<div class="ic">${svg('book', 2)}</div>`, 'shimg')}<div><div class="kick">${UZD[p.dow]}</div><h2 class="disp">${esc(topic.t)}</h2></div></div>
-  <p class="sub" style="margin:10px 0 14px">${esc(topic.d)} 10 daqiqa o'qing.</p>
-  <a class="cta ghost" href="https://uz.wikipedia.org/wiki/Maxsus:Tasodifiy_sahifa" target="_blank" rel="noopener">${svg('ext', 2.2)}Vikipediyada tasodifiy maqola</a>
-  <div class="mini10" id="m10"><button class="chipbtn" id="t10">${Z.img('i-taymer', svg('play', 2, 16), 'chipimg')}10 daqiqalik taymer</button></div>
+  <p class="sub" style="margin:10px 0 14px">${esc(topic.d)} ${mins} daqiqa o'qing.</p>
+  <a class="cta ghost" href="https://uz.wikipedia.org/wiki/Special:Random" target="_blank" rel="noopener">${svg('ext', 2.2)}Vikipediyada tasodifiy maqola</a>
+  <div class="mini10" id="m10"><button class="chipbtn" id="t10">${Z.img('i-taymer', svg('play', 2, 16), 'chipimg')}${mins} daqiqalik taymer</button></div>
   <label class="lbl">Esda qolgan bitta fakt</label><textarea class="inp" id="fa" rows="3" placeholder="Masalan: Orol dengizi bir paytlar dunyodagi eng katta ko'llardan biri edi">${esc(d.fact || '')}</textarea>
   <label class="lbl">Shu fakt uchun savol, ixtiyoriy</label><input class="inp" id="fq" value="${esc(d.factQ || '')}" placeholder="Masalan: Orol dengizi qanday ko'l edi?">
   <p class="mut" style="margin-top:6px">Fakt bilim kartasiga aylanadi va 1, 3, 7, 14, 30 kundan keyin takrorlanadi.</p>
   <button class="cta" id="sv" style="margin-top:14px">Saqlash va belgilash</button>`, s => {
-    $('#sv', s).onclick = () => { d.fact = $('#fa', s).value.trim(); d.factQ = $('#fq', s).value.trim(); d.c.b = true; d.ts = Date.now(); Z.save('day', t); factCardSave(t, d.fact, d.factQ, topic.t); Z.closeSheet(); Z.toast(d.fact ? 'Fakt saqlandi, ertaga takrorlanadi' : 'Belgilandi'); rerender(); };
+    $('#sv', s).onclick = () => { const fa = $('#fa', s), fq = $('#fq', s); if (fa.value != fa.defaultValue) d.fact = fa.value.trim(); if (fq.value != fq.defaultValue) d.factQ = fq.value.trim(); d.c.b = true; d.ts = Date.now(); Z.save('day', t); factCardSave(t, d.fact, d.factQ, topic.t); Z.closeSheet(); Z.toast(d.fact ? 'Fakt saqlandi, ertaga takrorlanadi' : 'Belgilandi'); rerender(); };
     $('#t10', s).onclick = () => {
-      const end = Date.now() + 600e3, box = $('#m10', s);
-      box.innerHTML = `<div class="m10"><b class="num disp" id="mc">10:00</b><span class="mut">o'qish vaqti</span></div>`;
+      const end = Date.now() + mins * 60e3, box = $('#m10', s);
+      box.innerHTML = `<div class="m10"><b class="num disp" id="mc">${Z.mmss(mins * 60)}</b><span class="mut">o'qish vaqti</span></div>`;
       const i = setInterval(() => { const l = Math.max(0, (end - Date.now()) / 1000), mc = $('#mc'); if (!mc) return clearInterval(i); mc.textContent = Z.mmss(Math.ceil(l)); if (l <= 0) { clearInterval(i); Z.chime(); Z.buzz(80); mc.textContent = 'Tayyor!'; } }, 500);
     };
   });
@@ -566,8 +614,8 @@ function yozuvSheet() {
   <p class="mut" style="margin-top:8px">Yozuvlar faqat sizda saqlanadi.</p>
   <button class="cta" id="sv" style="margin-top:12px">Saqlash va belgilash</button>`, s => {
     $('#sv', s).onclick = () => {
-      const j = {}; $$('[data-j]', s).forEach(x => { const v = x.value.trim(); if (v) j[x.dataset.j] = v; });
-      d.jr = Object.keys(j).length ? j : undefined; d.note = $('#nt', s).value.trim();
+      const j = { ...(d.jr || {}) }; $$('[data-j]', s).forEach(x => { if (x.value == x.defaultValue) return; const v = x.value.trim(); if (v) j[x.dataset.j] = v; else delete j[x.dataset.j]; });
+      d.jr = Object.keys(j).length ? j : undefined; const nt = $('#nt', s); if (nt.value != nt.defaultValue) d.note = nt.value.trim();
       if (d.jr || d.note) d.c.y = true;
       d.ts = Date.now(); Z.save('day', t); Z.closeSheet(); if (d.jr || d.note) Z.toast('Kundalik saqlandi'); rerender();
     };
@@ -579,7 +627,7 @@ SCR.day = (el, k) => {
   const d = S().days[k] || { res: [] };
   el.innerHTML = `<div class="top2"><button class="icobtn" data-back aria-label="Orqaga">${svg('back', 2.4)}</button><div><div class="kick">${UZD[dowOf(k)]}</div><h2 class="disp">${nice(k)}</h2></div></div>
   ${(d.res || []).length ? (d.res || []).map(r => `<div class="teaser"><div class="ic">${svg((Z.DRILLS[r.d] || {}).ic || 'target', 2)}</div><div><div style="font-weight:800">${esc((Z.DRILLS[r.d] || {}).t || '')}${r.free ? ' (erkin)' : ''}</div><div class="mut">${esc(sumText(r))}</div></div></div>`).join('') : '<p class="sub">Bu kunda mashq natijasi yo\'q.</p>'}
-  ${d.fact ? `<div class="card"><div class="kick">Fakt</div><p>${esc(d.fact)}</p></div>` : ''}${d.note ? `<div class="card"><div class="kick">Yozuv</div><p>${esc(d.note)}</p></div>` : ''}
+  ${d.fact ? `<div class="card"><div class="kick">Fakt</div><p>${esc(d.fact)}</p></div>` : ''}${d.note ? `<div class="card"><div class="kick">Payqagan narsa</div><p>${esc(d.note)}</p></div>` : ''}
   ${d.jr ? `<div class="card"><div class="kick">Kundalik</div>${JQ.filter(([k]) => d.jr[k]).map(([k, l]) => `<p><b>${l}</b> ${esc(d.jr[k])}</p>`).join('')}</div>` : ''}
   ${d.x && d.x.br && (d.x.br.done || d.x.br.part) ? `<div class="card"><div class="kick">Jasorat${d.x.br.part ? ', qisman' : ''}</div><p>${esc(Z.braveText(d.x.br))}</p><p class="mut">Qo'rquv ${d.x.br.b} → ${d.x.br.a}${d.x.br.happened === 0 ? ". Qo'rqqan narsa bo'lmadi" : ''}${d.x.br.note ? `. ${esc(d.x.br.note)}` : ''}</p></div>` : ''}
   ${d.plan3 ? `<div class="card"><div class="kick">Kun rejasi</div>${d.plan3.items.map(x => `<p>${x.done ? '✓' : d.plan3.rev ? '✗' : '·'} ${esc(x.t)} <span class="mut">${x.est} daq${x.act != null && d.plan3.rev ? `, haqiqatda ${x.act}` : ''}</span></p>`).join('')}</div>` : ''}`;
@@ -589,9 +637,13 @@ SCR.day = (el, k) => {
 /* ---------- drills tab ---------- */
 SCR.drills = el => {
   const p = plan();
-  el.innerHTML = `<h1 class="disp" style="margin:6px 0 4px">Mashqlar</h1><p class="sub">Birinchi 2 oy, 8 hafta. Har hafta bitta ko'nikma.</p>
-  <div class="weeks">${Z.WEEKS.slice(1).map(W => { const st = p.pre ? 'soon' : p.after || W.n < p.week ? 'past' : W.n == p.week ? 'now' : 'soon';
-    return `<button class="wcard ${st}" data-w="${W.n}" style="--c:${W.col}"><div class="wbadge">${Z.img('h-' + W.n, `<b class="disp">${W.n}</b>`)}</div><div style="flex:1;text-align:left"><div class="wt">${esc(W.title)}</div><div class="mut">${esc(W.short)}</div></div>${st == 'now' ? '<span class="badge hon">Shu hafta</span>' : st == 'past' ? `${Z.img('i-tasdiq', `<span class="wdone">${svg('check', 3, 16)}</span>`, 'tdimg')}` : svg('chev', 2.2, 20)}</button>`; }).join('')}</div>
+  const sn = p.pre ? 1 : stageNo(p.week), rng = (x, y) => Array.from({ length: y - x + 1 }, (_, i) => x + i);
+  const wcard = W => { const st = p.pre || W.n > p.week ? 'soon' : W.n < p.week ? 'past' : 'now';
+    return `<button class="wcard ${st}" data-w="${W.n}" style="--c:${W.col}"><div class="wbadge">${weekImg(W, '', `<b class="disp">${W.n}</b>`)}</div><div style="flex:1;text-align:left"><div class="wt">${esc(W.title)}</div><div class="mut">${W.n > 8 ? `${W.n}-hafta. ` : ''}${esc(W.short)}</div></div>${st == 'now' ? '<span class="badge hon">Shu hafta</span>' : st == 'past' ? `${Z.img('i-tasdiq', `<span class="wdone">${svg('check', 3, 16)}</span>`, 'tdimg')}` : svg('chev', 2.2, 20)}</button>`; };
+  const cards = (x, y) => `<div class="weeks">${rng(x, y).map(n => wcard(weekOf(n))).join('')}</div>`;
+  el.innerHTML = `<h1 class="disp" style="margin:6px 0 4px">Mashqlar</h1><p class="sub">${STAGE[sn]}. ${sn == 3 ? "Har kuni eng sust ko'nikmalaringizdan biri." : `${sn * 8 - 7}-${sn * 8}-hafta, har hafta bitta ko'nikma.`}</p>
+  ${sn == 3 ? cards(p.week, p.week) : cards(sn * 8 - 7, sn * 8)}
+  ${sn != 1 ? fold('1-bosqich, poydevor', '1-8-hafta', cards(1, 8)) : ''}${sn != 2 ? fold("2-bosqich, qo'llash", '9-16-hafta', cards(9, 16)) : ''}
   <div class="sect"><h2 class="disp">Xarakter yo'li</h2><span class="mut">har kuni 5-10 daqiqa</span></div>
   <div class="free xfree">${Z.XS.map((F, i) => `<button class="fcard" data-x="${F.id}" style="animation-delay:${i * 40}ms"><div class="fic">${Z.img(F.img, svg(F.ic, 2))}</div><b>${esc(F.t)}</b><span class="mut">${esc(F.id == 'xTime' ? planTxt(Z.planState(today())) : drillSub(F.id))}</span></button>`).join('')}
   <button class="fcard" data-xb2><div class="fic">${Z.img('i-yulduz', svg('spark', 2))}</div><b>Kunlik jasorat</b><span class="mut">${Z.lv('brave').i + 1}-daraja: ${esc(Z.lv('brave').step.label)}</span></button>
@@ -609,12 +661,12 @@ SCR.drills = el => {
 const freeImg = id => ({ scene: 'i-rasm', person: 'i-odam', link15: 'i-zanjir', palace10: 'i-saroy', digits20: 'i-raqam', faces5: 'i-yuz', sudoku: 'i-sudoku', math10: 'i-hisob', breath10: 'i-nafas', deep20: 'i-diqqat', changed: 'i-ozgardi' }[id]);
 
 SCR.week = (el, n) => {
-  const W = Z.WEEKS[n], p = plan(), isNow = !p.pre && !p.after && p.week == n, locked = !p.after && (p.pre || n > p.week);
-  const tk = testKey(n), tr = n == 8 ? null : S().tests[tk];
-  const ws = addDays(p.start, (n - 1) * 7), days = SH.map((s, i) => { const k = addDays(ws, i); return `<div class="bd ${doneDay(k) ? 'ok' : ''} ${k == today() ? 'now' : ''}"><i>${doneDay(k) ? svg('check', 3.2, 18) : parse(k).getDate()}</i>${s}</div>`; }).join('');
+  const W = weekOf(n), p = plan(), isNow = !p.pre && p.week == n, locked = p.pre || n > p.week, rest = streakInfo().rest;
+  const tk = testKey(n), tr = isBase(n) ? null : S().tests[tk];
+  const ws = addDays(p.start, (n - 1) * 7), days = SH.map((s, i) => { const k = addDays(ws, i); return `<div class="bd ${doneDay(k) ? 'ok' : ''} ${rest.has(k) ? 'rest' : ''} ${k == today() ? 'now' : ''}"><i>${doneDay(k) ? svg('check', 3.2, 18) : rest.has(k) ? svg('pause', 2.6, 18) : parse(k).getDate()}</i>${s}</div>`; }).join('');
   const dd = W.drill(isNow ? p.dow : 0);
   el.innerHTML = `<div class="top2"><button class="icobtn" data-back aria-label="Orqaga">${svg('back', 2.4)}</button><div><div class="kick" style="color:${W.col}">${n}-hafta, ${nice(ws)} - ${nice(addDays(ws, 6))}</div><h2 class="disp">${esc(W.title)}</h2></div></div>
-  <div class="whero" style="--c:${W.col}">${Z.img('h-' + n, `<div class="wnum disp">${n}</div>`, 'wimg' + (locked ? ' dim' : ''))}</div>
+  <div class="whero" style="--c:${W.col}">${weekImg(W, 'wimg' + (locked ? ' dim' : ''), `<div class="wnum disp">${n}</div>`)}</div>
   <div class="beads">${days}</div>
   ${Z.LESSONS && Z.LESSONS[n] ? `<button class="teaser lb" id="lsn"><div class="ic">${Z.img(Z.LESSONS[n].img, svg('book', 2))}</div><div style="flex:1;text-align:left"><div style="font-weight:800">Haftaning darsi</div><div class="mut">${esc(Z.LESSONS[n].t)}, 2 daqiqa</div></div>${svg('chev', 2.2, 20)}</button>` : ''}
   <div class="card"><div class="kick">Har kuni</div><p style="margin-top:4px">${esc(W.daily)}</p></div>
@@ -625,46 +677,51 @@ SCR.week = (el, n) => {
   <button class="cta lil" id="ts" ${locked ? 'disabled' : ''}>${svg(locked ? 'lock' : 'flask')}${locked ? `${n}-haftada ochiladi` : 'Haftalik sinovni boshlash'}</button>
   ${!locked ? `<button class="cta ghost" id="rp">${svg('trophy', 2.2)}Hafta hisobi</button>` : ''}</div>`;
   $('[data-back]', el).onclick = Z.back;
-  $('#dl', el).onclick = () => Z.start(dd, isNow && p.dow != 6 ? { mode: 'daily' } : { mode: 'free' });
+  $('#dl', el).onclick = () => Z.start(dd, { mode: isNow && p.dow != 6 ? 'daily' : 'free', ...weekKick(n) });
   const al = $('#al', el); if (al) al.onclick = () => Z.start(W.alt, isNow && p.dow != 6 ? { mode: 'daily' } : { mode: 'free' });
-  $('#ts', el).onclick = () => { if (locked) return; Z.start(W.testDrill, { mode: 'test', testKey: tk, today: isNow && p.dow == 6 ? 1 : 0, test: 1 }); };
+  $('#ts', el).onclick = () => { if (locked) return; Z.start(W.testDrill, { mode: 'test', testKey: tk, today: isNow && p.dow == 6 ? 1 : 0, test: 1, ...weekKick(n, 1) }); };
   const ls = $('#lsn', el); if (ls) ls.onclick = () => lessonSheet(n);
   const rp = $('#rp', el); if (rp) rp.onclick = () => Z.go('report', n);
 };
 
 /* ---------- tests tab ---------- */
 const PARTS = [['words', "So'z xotirasi", "20 so'z, 2 daqiqa", 'baseWords', 'i-zanjir', 'link'], ['room', 'Xona kuzatuvi', '1 daqiqa qarash, 20 ta tanlash', 'roomBase', 'i-kuzatish', 'eye'], ['focus', 'Diqqat', '10 daqiqa nafas sanash', 'baseBreath', 'i-nafas', 'wind'], ['math', 'Hisob', "10 ta ko'paytirish", 'math10', 'i-hisob', 'hash'], ['sudoku', 'Mantiq', 'bitta Sudoku', 'sudoku', 'i-sudoku', 'grid']];
+/* the day the measurement was started, from the part times */
+const baseDay = t => { const ts = Object.values(t.parts || {}).map(x => x.ts).filter(Boolean); return ts.length ? keyOf(new Date(Math.min(...ts))) : today(); };
 SCR.tests = el => {
-  const p = plan(), b0 = S().tests.b0, b8 = S().tests.b8;
+  const p = plan(), b0 = S().tests.b0, sn = p.pre ? 1 : stageNo(p.week);
+  const bks = Array.from({ length: Math.max(1, Math.ceil(p.week / 8)) }, (_, i) => 'b' + (i + 1) * 8), lastB = bks[bks.length - 1];
   const bcard = (key, title, sub, open) => { const t = S().tests[key], n = t && t.parts ? Object.keys(t.parts).length : 0, all = n == 5;
     return `<button class="bcard ${all ? 'all' : ''}" data-b="${key}" ${open ? '' : 'disabled'}><div class="bimg">${Z.img(key == 'b0' ? 'x-olchov' : 'x-olchov8', svg('flask', 1.8))}</div><div style="flex:1;text-align:left"><div class="row sp"><h2 class="disp">${title}</h2>${all ? Z.img('i-tasdiq', `<span class="wdone">${svg('check', 3, 16)}</span>`, 'tdimg') : open ? '' : Z.img('i-qulf', svg('lock', 2.2, 20), 'tdimg')}</div><div class="mut">${esc(sub)}</div>
     <div class="parts">${PARTS.map(x => `<i class="${t && t.parts && t.parts[x[0]] ? 'on' : ''}"></i>`).join('')}</div></div></button>`; };
-  const wk = Z.WEEKS.slice(1, 8).map(W => { const tk = testKey(W.n), r = S().tests[tk], open = p.after || (!p.pre && W.n <= p.week);
+  const rows = (x, y) => Array.from({ length: Math.max(0, y - x + 1) }, (_, i) => x + i).filter(n => !isBase(n)).map(n => { const W = weekOf(n), tk = testKey(n), r = S().tests[tk], open = !p.pre && n <= p.week;
     return `<button class="teaser tl" data-t="${W.n}" ${open ? '' : 'disabled'}><div class="ic" style="${r ? 'background:rgba(61,232,195,.16);color:var(--iris)' : open ? '' : 'background:var(--raise);color:var(--mut)'}">${r ? Z.img('i-tasdiq', svg('check', 3)) : Z.img(open ? 'i-sinovlar' : 'i-qulf', svg(open ? 'flask' : 'lock', 2))}</div><div style="flex:1;text-align:left"><div style="font-weight:800">${W.n}-hafta: ${esc(W.title)}</div><div class="mut">${esc(r ? sumText(r) : open ? Z.DRILLS[W.testDrill].t + ', ' + Z.DRILLS[W.testDrill].s : `${nice(addDays(p.start, W.n * 7 - 1))} kuni ochiladi`)}</div></div></button>`; }).join('');
-  el.innerHTML = `<h1 class="disp" style="margin:6px 0 4px">Sinovlar</h1><p class="sub">O'lchovni rejaning boshida va 8-hafta oxirida qilasiz. Ilova ikkalasini solishtiradi.</p>
+  const from = sn == 3 ? Math.max(17, p.week - 6) : sn * 8 - 7;
+  el.innerHTML = `<h1 class="disp" style="margin:6px 0 4px">Sinovlar</h1><p class="sub">O'lchovni rejaning boshida va har 8 hafta oxirida qilasiz. Ilova ularni solishtiradi.</p>
   ${S().pend.length ? `<div class="sect"><h2 class="disp">Eslash va takrorlash</h2><span class="mut">${S().pend.length} ta</span></div>${pendCards(true)}` : `<div class="noPend">${Z.img('x-bosh-eslash', '')}<div><b>Kutilayotgan eslash yo'q</b><div class="mut">So'z, saroy, raqam va yuz mashqlaridan keyin 1 soat, 1, 3 va 7 kunlik takrorlash shu yerda chiqadi.</div></div></div>`}
-  <div style="margin-top:16px">${bcard('b0', "Boshlang'ich o'lchov", b0 && b0.parts ? `${nice(b0.parts.words ? b0.parts.words.date || today() : today())} dan` : "4-yanvar, 5 qism, 25 daqiqa", true)}
-  ${bcard('b8', '8-hafta o\'lchovi', baseDone('b0') ? '8-hafta yakshanbasida' : "Avval boshlang'ich o'lchovni qiling", baseDone('b0'))}</div>
-  <div class="sect"><h2 class="disp">Haftalik sinovlar</h2><span class="mut">yakshanba kunlari</span></div>${wk}`;
+  <div style="margin-top:16px">${bcard('b0', "Boshlang'ich o'lchov", b0 && b0.parts ? `${nice(baseDay(b0))} dan` : `${nice(p.start)}, 5 qism, 25 daqiqa`, true)}
+  ${bcard(lastB, baseName(lastB), baseDone('b0') ? `${baseWeek(lastB)}-hafta yakshanbasida` : "Avval boshlang'ich o'lchovni qiling", baseDone('b0'))}
+  ${fold("Oldingi o'lchovlar", `${bks.length - 1} ta`, bks.slice(0, -1).map(k => bcard(k, baseName(k), '5 qism, 25 daqiqa', baseDone('b0'))).join(''))}</div>
+  <div class="sect"><h2 class="disp">Haftalik sinovlar</h2><span class="mut">yakshanba kunlari</span></div>${rows(from, sn == 3 ? p.week : sn * 8)}${fold('Oldingi sinovlar', `1-${from - 1}-hafta`, rows(1, from - 1))}`;
   $$('[data-b]', el).forEach(b => b.onclick = () => Z.go('base', { key: b.dataset.b, ctx: { from: 'tests' } }));
-  $$('[data-t]', el).forEach(b => b.onclick = () => { const n = +b.dataset.t, W = Z.WEEKS[n]; Z.start(W.testDrill, { mode: 'test', testKey: testKey(n), today: !p.pre && p.week == n && p.dow == 6 ? 1 : 0, test: 1, from: 'tests' }); });
+  $$('[data-t]', el).forEach(b => b.onclick = () => { const n = +b.dataset.t, W = weekOf(n); Z.start(W.testDrill, { mode: 'test', testKey: testKey(n), today: !p.pre && p.week == n && p.dow == 6 ? 1 : 0, test: 1, from: 'tests', ...weekKick(n, 1) }); });
   $$('[data-pend]', el).forEach(b => b.onclick = () => Z.go('run', { id: 'recall', ctx: { pend: b.dataset.pend } }));
   if (!Z.RM) $$('.bcard,.tl,.pend', el).forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 80 + i * 45, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));
 };
 
 SCR.base = (el, { key, ctx = {} }) => {
   const t = S().tests[key] || { parts: {} }, parts = t.parts || {}, n = Object.keys(parts).length, p = plan();
-  const isToday = (key == 'b0' && !p.pre && p.week == 1 && p.dow == 0) || (key == 'b8' && !p.pre && p.week == 8 && p.dow == 6);
-  el.innerHTML = `<div class="top2"><button class="icobtn" data-back aria-label="Orqaga">${svg('back', 2.4)}</button><div><div class="kick" style="color:var(--lilac)">${n} / 5 qism bajarildi</div><h2 class="disp">${key == 'b0' ? "Boshlang'ich o'lchov" : "8-hafta o'lchovi"}</h2></div></div>
+  const isToday = (key == 'b0' && !p.pre && p.week == 1 && p.dow == 0) || (key != 'b0' && !p.pre && p.week == baseWeek(key) && p.dow == 6);
+  el.innerHTML = `<div class="top2"><button class="icobtn" data-back aria-label="Orqaga">${svg('back', 2.4)}</button><div><div class="kick" style="color:var(--lilac)">${n} / 5 qism bajarildi</div><h2 class="disp">${baseName(key)}</h2></div></div>
   <div class="art-slot">${Z.img(key == 'b0' ? 'x-olchov' : 'x-olchov8', `<div class="bigic">${svg('flask', 1.6)}</div>`)}</div>
-  <p class="sub center">${key == 'b0' ? "Hozirgi darajangizni o'lchaymiz. Har qismni alohida qilish mumkin, natija saqlanib boradi." : "4-yanvardagi bilan bir xil 5 qism. Oxirida ikkalasi yonma-yon chiqadi."}</p>
+  <p class="sub center">${key == 'b0' ? "Hozirgi darajangizni o'lchaymiz. Har qismni alohida qilish mumkin, natija saqlanib boradi." : "Boshlang'ich o'lchov bilan bir xil 5 qism. Oxirida ikkalasi yonma-yon chiqadi."}</p>
   <div class="steps">${PARTS.map(([k, tt, s, id, img, ic], i) => { const r = parts[k], nxt = !r && PARTS.slice(0, i).every(x => parts[x[0]]);
     return `<button class="stp ${r ? 'on' : ''} ${nxt ? 'nx' : ''}" data-p="${k}"><i>${r ? svg('check', 3, 18) : i + 1}</i><div style="flex:1;text-align:left"><b>${tt}</b><div class="mut">${esc(r ? sumText(r) : s)}</div></div>${r ? '' : svg('play', 2, 18)}</button>`; }).join('')}</div>
   ${n == 5 ? `<button class="cta" id="cmp" style="margin-top:18px">${svg('trophy')}Natijalarni ko'rish</button>` : ''}`;
   $('[data-back]', el).onclick = Z.back;
   $$('[data-p]', el).forEach(b => b.onclick = () => {
     const x = PARTS.find(q => q[0] == b.dataset.p);
-    const go = () => Z.go('run', { id: x[3], ctx: { mode: 'part', baseKey: key, part: x[0], kick: `${key == 'b0' ? "Boshlang'ich o'lchov" : "8-hafta o'lchovi"}, ${PARTS.indexOf(x) + 1}-qism` } });
+    const go = () => Z.go('run', { id: x[3], ctx: { mode: 'part', baseKey: key, part: x[0], kick: `${baseName(key)}, ${PARTS.indexOf(x) + 1}-qism` } });
     parts[x[0]] ? Z.confirm('Qayta o\'tkazasizmi?', "Bu qismning eski natijasi yangisi bilan almashadi.", 'Ha, qayta', 'Yo\'q', go) : go();
   });
   const cm = $('#cmp', el); if (cm) cm.onclick = () => Z.home('grow');
@@ -677,43 +734,44 @@ SCR.base = (el, { key, ctx = {} }) => {
 const roomV = r => r.k == 'roomScene' || r.hit != null ? Math.round((Z.score(r) || 0) * 100) : r.ok;
 const MEAS = [['words', "So'z xotirasi", r => r.ok, v => `${v} / 20`, 0], ['room', 'Xona kuzatuvi', roomV, (v, r) => r && (r.k == 'roomScene' || r.hit != null) ? `${v}%` : `${v} ta`, 0], ['focus', "Diqqat: xato va adashish", r => r.dist, v => `${v}`, 1], ['math', 'Hisob vaqti', r => r.sec, v => Z.msS(v), 1], ['sudoku', 'Sudoku vaqti', r => r.solved ? r.sec : null, v => v == null ? 'yechilmadi' : Z.msS(v), 1]];
 SCR.grow = el => {
-  const p = plan(), st = streak(), best = bestStreak(), b0 = (S().tests.b0 || {}).parts || {}, b8 = (S().tests.b8 || {}).parts || {};
+  const p = plan(), st = streak(), best = bestStreak(), b0 = (S().tests.b0 || {}).parts || {}, lk = Object.keys(S().tests).filter(k => /^b[1-9]\d*$/.test(k) && Object.keys(S().tests[k].parts || {}).length).sort((a, b) => baseWeek(b) - baseWeek(a))[0], b8 = lk ? S().tests[lk].parts : {};
   const has0 = Object.keys(b0).length, has8 = Object.keys(b8).length;
   const rows = MEAS.map(([k, t, get, fmt, low], i) => {
     const a = b0[k] ? get(b0[k]) : null, b = b8[k] ? get(b8[k]) : null;
     if (a == null && b == null) return `<div class="cr"><div class="h"><span>${t}</span><span class="v">-</span></div></div>`;
-    const mx = Math.max(a || 0, b || 0) || 1, mn = Math.min(...[a, b].filter(v => v != null && v > 0)) || 1;
-    const w = v => v == null ? 0 : low ? Math.max(8, mn / v * 88) : Math.max(6, v / mx * 88);
+    const mx = Math.max(a || 0, b || 0) || 1, mn = Math.min(...[a, b].filter(v => v != null)), z = mn > 0 ? 0 : 1; // z keeps a perfect 0 finite
+    const w = v => v == null ? 0 : low ? Math.max(8, (mn + z) / (v + z) * 88) : Math.max(6, v / mx * 88);
     const kindNote = k == 'room' && b0[k] && b8[k] && (b0[k].k == 'roomScene') != (b8[k].k == 'roomScene') ? '<small class="mut"> usul o\'zgargan</small>' : '';
     return `<div class="cr"><div class="h"><span>${t}${kindNote}</span><span class="v">${a != null ? fmt(a, b0[k]) : '-'}${has8 ? ` → <em>${b != null ? fmt(b, b8[k]) : '-'}</em>` : ''}</span></div>
     <div class="tr"><i class="a" style="width:${w(a)}%;animation-delay:${200 + i * 90}ms"></i></div>${has8 ? `<div class="tr" style="margin-top:5px"><i class="b" style="width:${w(b)}%;animation-delay:${350 + i * 90}ms"></i></div>` : ''}</div>`;
   }).join('');
-  const start = p.start, lv = [...Array(56)].map((_, i) => { const k = addDays(start, i), d = S().days[k], c = d && d.c || {}, n = (c.b ? 1 : 0) + (c.m ? 1 : 0) + (c.y ? 1 : 0); return `<i class="l${n} ${k == today() ? 'td' : ''} ${k > today() ? 'fu' : ''}" style="animation-delay:${300 + i * 12}ms" title="${nice(k)}"></i>`; }).join('');
+  const sn = p.pre ? 1 : Math.ceil(p.week / 8), start = addDays(p.start, (sn - 1) * 56), lv = [...Array(56)].map((_, i) => { const k = addDays(start, i), d = S().days[k], c = d && d.c || {}, n = (c.b ? 1 : 0) + (c.m ? 1 : 0) + (c.y ? 1 : 0); return `<i class="l${n} ${k == today() ? 'td' : ''} ${k > today() ? 'fu' : ''}" style="animation-delay:${300 + i * 12}ms" title="${nice(k)}"></i>`; }).join('');
   const doneCnt = [...Array(56)].filter((_, i) => doneDay(addDays(start, i))).length;
-  const wtests = Z.WEEKS.slice(1, 8).map(W => { const r = S().tests['w' + W.n]; if (!r) return ''; const [v] = mainNum(r); const pc = r.of ? r.ok / r.of : r.n ? r.ok / r.n : r.k == 'breath' || r.k == 'deep' ? Math.max(.1, 1 - r.dist / 20) : .6;
+  const wtests = Object.keys(S().tests).filter(k => /^w\d+$/.test(k)).map(k => +k.slice(1)).sort((a, b) => a - b).slice(-8).map(n => { const W = { n }, r = S().tests['w' + n]; if (!r || !r.k) return ''; const [v] = mainNum(r); const pc = r.k == 'changed' ? Z.score(r) || 0 : r.of ? r.ok / r.of : r.n ? r.ok / r.n : r.k == 'breath' || r.k == 'deep' ? Math.max(.1, 1 - r.dist / 20) : Z.score(r) != null ? Z.score(r) : .6;
     return `<div class="wk"><span class="mut">${W.n}-hafta</span><div class="tr"><i class="b" style="width:${Math.round(pc * 100)}%"></i></div><b>${esc(sumText(r))}</b></div>`; }).join('');
   const kinds = [['breath', "Nafas: chalg'ishlar", 'dist', 1], ['scene', 'Rasm: to\'g\'ri javob', 'ok'], ['link', "So'z zanjiri: eslangan", 'later'], ['palace', 'Saroy: eslangan', 'ok'], ['digits', 'Raqamlar: to\'g\'ri', 'ok'], ['deep', "Diqqat: chalg'ishlar", 'dist', 1]];
   const all = allRes();
-  const spark = kinds.map(([k, t, f, low]) => { const v = all.filter(r => r.k == k && r[f] != null).slice(-10).map(r => r[f]); if (v.length < 2) return '';
+  const spark = kinds.map(([k, t, f, low]) => { const v = all.filter(r => r.k == k && r[f] != null && !(k == 'breath' && r.min < 10)).slice(-10).map(r => r[f]); if (v.length < 2) return '';
     const mx = Math.max(...v, 1); return `<div class="spk"><div class="row sp"><b>${t}</b><span class="mut">${v[0]} → ${v[v.length - 1]}</span></div><div class="bars">${v.map((x, i) => `<i style="height:${Math.max(8, x / mx * 100)}%;animation-delay:${i * 50}ms;${low ? 'background:var(--rose)' : ''}"></i>`).join('')}</div></div>`; }).join('');
   const LV = S().profile.lv || {};
   const lvRows = Object.entries(Z.LEVELS || {}).map(([k, D]) => { const st0 = LV[k]; if (!st0) return ''; const i = Math.max(0, Math.min(D.steps.length - 1, st0.i)); return `<div class="lvrow"><span>${esc(D.name)}</span><span class="lvd">${D.steps.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><b class="num">${i + 1}</b></div>`; }).join('');
   const recs = all.flatMap(r => r.rec || []);
   const ret = [[1, '1 soatdan keyin'], [24, '1 kundan keyin'], [72, '3 kundan keyin'], [168, '7 kundan keyin']].map(([h, t]) => { const g = recs.filter(x => x.h == h && x.n); if (!g.length) return ''; const pc = Math.round(g.reduce((a, x) => a + x.ok / x.n, 0) / g.length * 100); return `<div class="wk"><span class="mut">${t}</span><div class="tr"><i class="b" style="width:${pc}%"></i></div><b>${pc}%</b></div>`; }).join('');
-  const wl = [1, 2, 3, 4, 5, 6, 7, 8].filter(w => p.after || (!p.pre && (w < p.week || (w == p.week && p.dow == 6)))).reverse().map(w => listBtn('trophy', `${w}-hafta hisobi`, Z.WEEKS[w].title, 'rep:' + w, 'h-' + w).replace('data-l=', 'data-rw="' + w + '" data-x=')).join('');
+  const wls = p.pre ? [] : Array.from({ length: p.week }, (_, i) => i + 1).filter(w => w < p.week || p.dow == 6).reverse().map(w => { const W = weekOf(w); return listBtn('trophy', `${w}-hafta hisobi`, W.title, 'rep:' + w, W.img || 'h-' + w).replace('data-l=', 'data-rw="' + w + '" data-x='); });
+  const wl = wls.length ? `<div class="list">${wls.slice(0, 8).join('')}</div>${fold('Oldingi hisoblar', `${wls.length - 8} ta`, wls.length > 8 ? `<div class="list">${wls.slice(8).join('')}</div>` : '')}` : '';
   el.innerHTML = `<h1 class="disp" style="margin:6px 0 4px">O'sish</h1>
-  <div class="hero2">${Z.flame(true)}<div><div class="big num" id="sk">0</div><div style="font-weight:800;margin-top:6px">kun ketma-ket</div><div class="mut" style="color:#CFC3FF">${best > st ? `Eng uzun seriya: ${best} kun` : st ? 'Eng uzun seriya ham shu' : 'Bugungi mashq bilan boshlanadi'}</div></div></div>
-  <h2 class="disp">${has8 ? "2 oyda nima o'zgardi" : "Boshlang'ich o'lchov"}</h2>
-  ${has0 ? `<div class="legend" style="margin:10px 0 10px"><span style="--c:#4A3A8C">Boshida</span>${has8 ? '<span style="--c:#3DE8C3">8-hafta</span>' : ''}</div><div class="cmp">${rows}</div>${has8 ? '' : '<p class="mut" style="margin-top:8px">8-hafta oxirida qayta o\'lchaysiz va shu yerda yonma-yon ko\'rinadi.</p>'}`
+  <div class="hero2">${Z.flame(true)}<div><div class="big num" id="sk">0</div><div style="font-weight:800;margin-top:6px">kunlik seriya</div><div class="mut" style="color:#CFC3FF">${best > st ? `Eng uzun seriya: ${best} kun` : st ? 'Eng uzun seriya ham shu' : 'Bugungi mashq bilan boshlanadi'}. Haftada 1 kun dam olsangiz, uzilmaydi.</div></div></div>
+  <h2 class="disp">${has8 ? `${baseWeek(lk)} haftada nima o'zgardi` : "Boshlang'ich o'lchov"}</h2>
+  ${has0 ? `<div class="legend" style="margin:10px 0 10px"><span style="--c:#4A3A8C">Boshida</span>${has8 ? `<span style="--c:#3DE8C3">${baseWeek(lk)}-hafta</span>` : ''}</div><div class="cmp">${rows}</div>${has8 ? '' : '<p class="mut" style="margin-top:8px">8-hafta oxirida qayta o\'lchaysiz va shu yerda yonma-yon ko\'rinadi.</p>'}`
     : `<div class="empty">${Z.img('x-bosh-natija', `<div class="bigic">${svg('flask', 1.6)}</div>`)}<p class="sub center">Hali o'lchov yo'q. Uni qilsangiz, 8 haftalik o'sishingiz shu yerda ko'rinadi.</p><button class="cta lil" id="b0">${svg('play')}O'lchovni boshlash</button></div>`}
-  <div class="card"><div class="row sp"><h2 class="disp">8 hafta</h2><span class="mut">${doneCnt} / 56 kun</span></div><div class="days">${SH.map(d => `<span>${d}</span>`).join('')}</div><div class="heat">${lv}</div>
+  <div class="card"><div class="row sp"><h2 class="disp">${sn * 8 - 7}-${sn * 8}-hafta</h2><span class="mut">${doneCnt} / 56 kun</span></div><div class="days">${SH.map(d => `<span>${d}</span>`).join('')}</div><div class="heat">${lv}</div>
   <div class="legend" style="margin-top:12px"><span style="--c:rgba(61,232,195,.28)">1 ish</span><span style="--c:rgba(61,232,195,.6)">2 ish</span><span style="--c:#3DE8C3">3 ish</span></div></div>
   ${wtests ? `<div class="card"><h2 class="disp">Haftalik sinovlar</h2>${wtests}</div>` : ''}
   ${spark ? `<div class="card"><h2 class="disp">Mashq natijalari</h2><p class="mut" style="margin:2px 0 6px">Oxirgi 10 ta urinish</p>${spark}</div>` : ''}
   ${xStatCard(xStats([...Array(28)].map((_, i) => addDays(today(), -i))), "Xarakter yo'li, 4 hafta")}
   ${lvRows ? `<div class="card"><h2 class="disp">Darajalar</h2><p class="mut" style="margin:2px 0 8px">Yaxshi natijada mashq qiyinlashadi, xato ko'p bo'lsa yengillashadi.</p>${lvRows}</div>` : ''}
   ${ret ? `<div class="card"><h2 class="disp">Eslab qolish</h2><p class="mut" style="margin:2px 0 8px">Takrorlashda o'rtacha necha foizini eslaysiz</p>${ret}</div>` : ''}
-  ${wl ? `<div class="sect"><h2 class="disp">Haftalik hisoblar</h2></div><div class="list">${wl}</div>` : ''}`;
+  ${wl ? `<div class="sect"><h2 class="disp">Haftalik hisoblar</h2></div>${wl}` : ''}`;
   Z.countUp($('#sk', el), st);
   $$('[data-rw]', el).forEach(b => b.onclick = () => Z.go('report', +b.dataset.rw));
   const b = $('#b0', el); if (b) b.onclick = () => Z.go('base', { key: 'b0', ctx: { from: 'grow' } });
@@ -721,16 +779,16 @@ SCR.grow = el => {
 
 /* ---------- weekly report ---------- */
 const SK = [
-  { n: 'Diqqat', k: ['breath', 'deep'], drill: 'breath10', lv: ['deep'] },
-  { n: 'Kuzatish', k: ['scene', 'look', 'roomScene', 'changed', 'room'], drill: 'scene', lv: ['look', 'scene', 'room', 'changed'] },
-  { n: "So'z xotirasi", k: ['link', 'words'], drill: 'link15', lv: ['words'] },
-  { n: 'Xotira saroyi', k: ['palace'], drill: 'palace10', lv: ['palace'] },
-  { n: 'Raqamlar', k: ['digits', 'digitsFaces:d'], drill: 'digits20', lv: ['digits'] },
-  { n: 'Yuz va ismlar', k: ['faces', 'digitsFaces:f'], drill: 'faces5', lv: ['faces'] },
-  { n: 'Odamlar', k: ['person', 'people'], drill: 'person', lv: ['person'] },
-  { n: 'Ketma-ketlik', k: ['order'], drill: 'order', lv: ['order'] },
-  { n: 'Hisob', k: ['math'], drill: 'math10', lv: ['math'] },
-  { n: 'Mantiq', k: ['sudoku'], drill: 'sudoku', lv: ['sudoku'] },
+  { n: 'Diqqat', core: 1, k: ['breath', 'deep'], drill: 'breath10', lv: ['deep'] },
+  { n: 'Kuzatish', core: 1, k: ['scene', 'look', 'roomScene', 'changed', 'room'], drill: 'scene', lv: ['look', 'scene', 'room', 'changed'] },
+  { n: "So'z xotirasi", core: 1, k: ['link', 'words'], drill: 'link15', lv: ['words'] },
+  { n: 'Xotira saroyi', core: 1, k: ['palace'], drill: 'palace10', lv: ['palace'] },
+  { n: 'Raqamlar', core: 1, k: ['digits', 'digitsFaces:d'], drill: 'digits20', lv: ['digits'] },
+  { n: 'Yuz va ismlar', core: 1, k: ['faces', 'digitsFaces:f'], drill: 'faces5', lv: ['faces'] },
+  { n: 'Odamlar', core: 1, k: ['person', 'people'], drill: 'person', lv: ['person'] },
+  { n: 'Ketma-ketlik', core: 1, k: ['order'], drill: 'order', lv: ['order'] },
+  { n: 'Hisob', core: 1, k: ['math'], drill: 'math10', lv: ['math'] },
+  { n: 'Mantiq', core: 1, k: ['sudoku'], drill: 'sudoku', lv: ['sudoku'] },
   { n: "O'ylab javob", k: ['pause'], drill: 'xPause', lv: ['pause'] },
   { n: 'Qisqa rad etish', k: ['no'], drill: 'xNo', lv: ['no'] },
   { n: 'Ovoz va qomat', k: ['voice'], drill: 'xVoice', lv: ['voice'] },
@@ -749,7 +807,7 @@ const xStats = keys => {
 };
 Z.xStats = xStats;
 const xStatCard = (X, title) => !(X.brave || X.jr || X.urges || X.life || X.focus) ? '' : `<div class="card"><h2 class="disp">${title}</h2>
-  <div class="xstats"><div><b class="num">${X.focus}</b><span>kun mashq</span></div><div><b class="num">${X.life}</b><span>hayotiy topshiriq</span></div><div><b class="num">${X.brave}</b><span>jasorat</span></div><div><b class="num">${X.jr}</b><span>kun kundalik</span></div></div>
+  <div class="xstats"><div><b class="num">${X.focus}</b><span>kun mashq</span></div><div><b class="num">${X.life}</b><span>hayotda</span></div><div><b class="num">${X.brave}</b><span>jasorat</span></div><div><b class="num">${X.jr}</b><span>kun kundalik</span></div></div>
   ${X.brave && X.drop != null ? `<p class="mut" style="margin-top:10px">Jasoratda qo'rquv o'rtacha ${X.fearB.toFixed(1).replace('.', ',')} dan ${X.fearA.toFixed(1).replace('.', ',')} ga tushdi.</p>` : ''}
   ${X.urges ? `<p class="mut" style="margin-top:6px">To'xta taymeri: ${X.urges} marta, ${X.urgeOk} tasida istak o'tdi.</p>` : ''}</div>`;
 const skScore = (r, spec) => spec == 'digitsFaces:d' ? (r.k == 'digitsFaces' && r.n ? r.d / r.n : null) : spec == 'digitsFaces:f' ? (r.k == 'digitsFaces' && r.of ? r.f / r.of : null) : r.k == spec ? Z.score(r) : null;
@@ -778,22 +836,22 @@ Z.weekReport = w => {
   return {
     w, ws, we, days: days.filter(doneDay).length, b: tasks.filter(c => c.b).length, m: tasks.filter(c => c.m).length, y: tasks.filter(c => c.y).length,
     mis: days.filter(k => { const d = S().days[k]; return d && d.mis && d.mis.done; }).length, skills, rec, ret: rec.length ? rec.reduce((a, x) => a + (x.n ? x.ok / x.n : 0), 0) / rec.length : null,
-    facts: facts.length, x: xStats(days), test: w < 8 ? S().tests['w' + w] : null, weak: skills.length > 1 ? skills.slice().sort((a, b) => a.avg - b.avg)[0] : null, total: res.length
+    facts: facts.length, x: xStats(days), test: isBase(w) ? null : S().tests['w' + w], weak: skills.length > 1 ? skills.slice().sort((a, b) => a.avg - b.avg)[0] : null, total: res.length
   };
 };
 SCR.report = (el, w) => {
   const pr = S().profile; if (!repSeen(w)) { pr.repSeen = [...(pr.repSeen || []), w]; Z.save('profile'); }
-  const R = Z.weekReport(w), W = Z.WEEKS[w];
+  const R = Z.weekReport(w), W = weekOf(w);
   const stat = (v, l, c) => `<div class="rst"><b class="disp num" data-v="${v}" style="color:${c}">0</b><span>${l}</span></div>`;
   const skillRow = (k, i) => `<div class="srow" style="animation-delay:${200 + i * 70}ms"><div class="row sp"><b>${esc(k.n)}${k.record ? ` <span class="rec">${Z.img('i-yulduz', svg('trophy', 2, 14), 'recimg')}Rekord</span>` : ''}</b><span class="num">${Math.round(k.avg * 100)}%</span></div>
     <div class="tr"><i class="b" style="width:${Math.max(4, Math.round(k.avg * 100))}%"></i></div><div class="mut">${k.cnt} ta urinish${k.lv && k.lv.to != k.lv.from ? `, daraja ${k.lv.from + 1} → ${k.lv.to + 1}` : ''}</div></div>`;
   el.innerHTML = `<div class="top2"><button class="icobtn" data-back aria-label="Orqaga">${svg('back', 2.4)}</button><div><div class="kick" style="color:${W.col}">${nice(R.ws)} - ${nice(R.we)}</div><h2 class="disp">${w}-hafta hisobi</h2></div></div>
-  <div class="whero sm" style="--c:${W.col}">${Z.img('h-' + w, `<div class="wnum disp">${w}</div>`, 'wimg')}</div>
+  <div class="whero sm" style="--c:${W.col}">${weekImg(W, 'wimg', `<div class="wnum disp">${w}</div>`)}</div>
   <div class="rstats">${stat(R.days, 'kun / 7', 'var(--iris)')}${stat(R.total, 'mashq', 'var(--lilac)')}${stat(R.mis, 'topshiriq', 'var(--honey)')}</div>
   ${R.weak ? `<div class="card weak"><div class="kick" style="color:var(--rose)">Eng sust ko'nikma</div><h2 class="disp" style="margin-top:4px">${esc(R.weak.n)}: ${Math.round(R.weak.avg * 100)}%</h2><p class="mut" style="margin:6px 0 12px">Keyingi haftada har kuni shunga 5 daqiqa qo'shing. Qisqa, lekin har kuni.</p><button class="cta sm" id="wk">${svg('play')}5 daqiqa mashq qilish</button></div>` : ''}
   ${R.skills.length ? `<div class="card"><h2 class="disp">Ko'nikmalar</h2><p class="mut" style="margin:2px 0 8px">O'rtacha natija, foizda</p>${R.skills.map(skillRow).join('')}</div>` : `<div class="empty">${Z.img('x-bosh-natija', '')}<p class="sub center">Bu haftada hali mashq natijasi yo'q.</p></div>`}
   ${R.ret != null ? `<div class="card"><h2 class="disp">Takrorlash</h2><p style="margin-top:4px">${R.rec.length} marta eslash, o'rtacha ${Math.round(R.ret * 100)}%.${R.facts ? ` ${R.facts} ta bilim kartasi takrorlandi.` : ''}</p></div>` : R.facts ? `<div class="card"><h2 class="disp">Takrorlash</h2><p style="margin-top:4px">${R.facts} ta bilim kartasi takrorlandi.</p></div>` : ''}
-  <div class="card"><h2 class="disp">Kunlik ishlar</h2><div class="wk"><span class="mut">Bilim</span><div class="tr"><i class="b" style="width:${R.b / 7 * 100}%"></i></div><b>${R.b} / 7</b></div><div class="wk"><span class="mut">Mashq</span><div class="tr"><i class="b" style="width:${R.m / 7 * 100}%"></i></div><b>${R.m} / 7</b></div><div class="wk"><span class="mut">Yozuv</span><div class="tr"><i class="b" style="width:${R.y / 7 * 100}%"></i></div><b>${R.y} / 7</b></div></div>
+  <div class="card"><h2 class="disp">Kunlik ishlar</h2><div class="wk"><span class="mut">Bilim</span><div class="tr"><i class="b" style="width:${R.b / 7 * 100}%"></i></div><b>${R.b} / 7</b></div><div class="wk"><span class="mut">Mashq</span><div class="tr"><i class="b" style="width:${R.m / 7 * 100}%"></i></div><b>${R.m} / 7</b></div><div class="wk"><span class="mut">Kundalik</span><div class="tr"><i class="b" style="width:${R.y / 7 * 100}%"></i></div><b>${R.y} / 7</b></div></div>
   ${xStatCard(R.x, "Xarakter yo'li")}
   ${R.test ? `<div class="card"><div class="kick" style="color:var(--lilac)">Yakshanba sinovi</div><p style="margin-top:4px">${esc(sumText(R.test))}</p></div>` : ''}`;
   $('[data-back]', el).onclick = Z.back;
@@ -806,6 +864,7 @@ SCR.report = (el, w) => {
 SCR.settings = el => {
   const pr = S().profile;
   el.innerHTML = `<div class="top2"><button class="icobtn" data-back aria-label="Orqaga">${svg('back', 2.4)}</button><div style="flex:1"><div class="kick">Ziyrak</div><h2 class="disp">Sozlamalar</h2></div>${Z.img('ilova-belgisi', '', 'logo')}</div>
+  <div class="card"><div class="kick">Ismingiz</div><p class="mut" style="margin:4px 0 10px">Bugun sahifasidagi salomlashuvda chiqadi.</p><input class="inp" id="nm" maxlength="30" value="${esc(pr.name || '')}" placeholder="Ismingizni yozing"><button class="cta sm" id="nms" style="margin-top:10px">Ismni saqlash</button></div>
   <div class="card"><div class="kick">Boshlanish sanasi</div><p class="mut" style="margin:4px 0 10px">Reja dushanbadan boshlanadi. Boshqa kun tanlasangiz, o'sha haftaning dushanbasi olinadi.</p><input type="date" class="inp" id="sd" value="${pr.start}"><button class="cta sm" id="sds" style="margin-top:10px">Sanani saqlash</button></div>
   ${window.Android && Android.setReminder ? `<div class="card"><div class="kick">Kunlik eslatma</div><p class="mut" style="margin:4px 0 10px">Har kuni shu vaqtda telefon mashq vaqti kelganini eslatadi.</p><div class="row" style="gap:12px"><input type="time" class="inp" id="rmt" value="${esc(pr.rem || '08:00')}" style="flex:1"><label class="sw"><input type="checkbox" id="rmo" ${pr.remOn ? 'checked' : ''}><span></span></label></div><button class="cta sm" id="rms" style="margin-top:10px">Eslatmani saqlash</button></div>` : ''}
   <div class="card"><div class="kick">Xotira saroylari</div><p class="mut" style="margin:4px 0 10px">${Z.palaces().map(x => `${esc(x.name)}: ${x.loci.length} joy`).join(', ')}. 3 tagacha saroy, har birida 30 tagacha joy.</p><button class="cta sm" id="lcs">Saroylarni boshqarish</button></div>
@@ -813,6 +872,7 @@ SCR.settings = el => {
   <div class="card"><div class="kick">Saqlash</div><p class="mut" style="margin:4px 0 10px" id="md">${Z.mode == 'account' ? 'Natijalar Claude hisobingizda saqlanadi va boshqa qurilmada ham ochiladi. Ularni faqat siz ko\'rasiz.' : 'Natijalar hozircha faqat shu qurilmada saqlanmoqda.'}</p>
   <div class="col"><button class="cta ghost sm" id="cp">${svg('copy', 2.2)}Nusxa olish</button><button class="cta ghost sm" id="rs">Nusxadan tiklash</button><button class="cta rose sm" id="wp">Hammasini o'chirish</button></div></div>`;
   $('[data-back]', el).onclick = Z.back;
+  $('#nms', el).onclick = () => { pr.name = $('#nm', el).value.trim().slice(0, 30); Z.save('profile'); Z.toast('Ism saqlandi'); };
   const rms = $('#rms', el);
   if (rms) rms.onclick = () => { const v = $('#rmt', el).value || '08:00', on = $('#rmo', el).checked, [h, m] = v.split(':').map(Number); pr.rem = v; pr.remOn = on ? 1 : 0; Z.save('profile');
     try { if (on) { Android.setReminder(h, m); Z.toast(`Har kuni ${v} da eslatiladi`); } else { Android.cancelReminder(); Z.toast("Eslatma o'chirildi"); } } catch (e) { Z.toast("Eslatmani o'rnatib bo'lmadi"); } };
@@ -843,12 +903,12 @@ window.ZiyrakBack = () => {
 const NAVI = { home: 'i-bugun', drills: 'i-mashqlar', tests: 'i-sinovlar', grow: 'i-osish' };
 $$('.nav button').forEach(b => { const n = NAVI[b.dataset.go]; if (Z.has(n)) b.insertAdjacentHTML('afterbegin', `<img class="navimg" src="img/${n}.webp" alt="">`); });
 const welcome = () => { const pr = S().profile; if (pr.welcomed || window.__NOWELCOME) return; pr.welcomed = 1; Z.save('profile');
-  Z.sheet(`<div class="welc">${Z.img('x-salom', '')}</div><h2 class="disp center">Ziyrakka xush kelibsiz</h2><p class="sub center" style="margin:8px 0 16px">8 hafta davomida har kuni 25-30 daqiqa: bilim, haftaning mashqi va qisqa yozuv. Mashqlar natijangizga qarab qiyinlashadi, har natijadan keyin tahlil va maslahat chiqadi.</p><button class="cta" id="wk">Boshladik</button>`, s => { $('#wk', s).onclick = () => { Z.closeSheet(); lessonAsked = 0; setTimeout(() => cur && cur.name == 'home' && maybeLesson(plan()), 450); }; }); };
+  Z.sheet(`<div class="welc">${Z.img('x-salom', '')}</div><h2 class="disp center">Ziyrakka xush kelibsiz</h2><p class="sub center" style="margin:8px 0 16px">16 hafta davomida har kuni 25-30 daqiqa: bilim, haftaning mashqi va qisqa kundalik. Keyin ilova sizga shaxsiy reja tuzadi. Mashqlar natijangizga qarab qiyinlashadi, har natijadan keyin tahlil va maslahat chiqadi.</p><button class="cta" id="wk">Boshladik</button>`, s => { $('#wk', s).onclick = () => { Z.closeSheet(); lessonAsked = 0; setTimeout(() => cur && cur.name == 'home' && maybeLesson(plan()), 450); }; }); };
 setTimeout(welcome, 900);
 $$('.nav button').forEach(b => b.onclick = () => { if (cur && cur.name == b.dataset.go) return; Z.go(b.dataset.go); });
 const startTab = window.__START || 'home';
 show(TABS.includes(startTab) ? startTab : 'home', null, 'none');
 if (window.__START_RUN) Z.start(window.__START_RUN, { mode: 'free' });
-Z.connect(() => { if (cur && TABS.includes(cur.name)) rerender(); });
+Z.connect(() => { const w = openSheet(); if (w && !w.dataset.touched && w.querySelector('input,textarea')) Z.closeSheet(true); rerender(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && cur && cur.name == 'home') rerender(); });
 }

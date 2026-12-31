@@ -223,7 +223,7 @@ function palace(P, c, fixedN, test) {
     const old = oldOn(pk.p.id, pk.off, n);
     Z.recallPalace(P, loci, items, order == 'rev' ? 'Oxiridan boshiga yuring' : order == 'rand' ? 'Joylar aralash tartibda' : "Yo'l bo'ylab yuring", (ok, det) => {
       const st = test ? [24] : c.mode == 'daily' ? SR : [];
-      const id = st.length ? Z.addPend({ kind: 'palace', items, loci, label: test ? "4-hafta sinovi: 24 soatdan keyin" : `Xotira saroyi: ${n} joy`, stages: st, src: c }) : undefined;
+      const id = st.length ? Z.addPend({ kind: 'palace', items, loci, label: test ? `${c.kick || '4-hafta sinovi'}: 24 soatdan keyin` : `Xotira saroyi: ${n} joy`, stages: st, src: c }) : undefined;
       if (id) { const pe = Z.S().pend.find(x => x.id == id); if (pe) { pe.pal = pk.p.id; pe.off = pk.off; } }
       const pr = Z.S().profile; pr.palUse = { ...(pr.palUse || {}), [pk.p.id + ':' + pk.off]: now() };
       const ls = lociSt(pk.p.id); det.hit.forEach((h, i) => { const j = pk.off + i, x = ls[j] || { n: 0, ok: 0 }; x.n++; x.ok += h; ls[j] = x; }); Z.save('profile');

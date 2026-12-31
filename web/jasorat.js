@@ -55,6 +55,8 @@ const fresh = (k, lv, n = 0) => {
   const on = areasOn(), h = hash(k) + n * 7, cat = on[h % on.length], j = Math.floor(h / on.length) % 2;
   return { v: 2, lv, cat, j, t: actOf(cat, lv, j), swaps: 0 };
 };
+/* another act, never the same one again */
+const other = (k, lv, n, t) => { let x; for (let i = 0; i < 12; i++) { x = fresh(k, lv, n + i); if (x.t != t) break; } return x; };
 Z.braveToday = k => {
   const d = S().days[k], b = d && d.x && d.x.br; if (b) return b;
   return fresh(k, Z.lv('brave').i);
@@ -95,8 +97,8 @@ Z.braveSheet = (k, onDone) => {
       bind(s); $('#lkv', s).textContent = ((b.like != null ? b.like : 50)) + '%';
       $$('[data-p]', s).forEach(x => x.onclick = () => { $$('[data-p]', s).forEach(y => y.classList.toggle('on', y == x)); $('#pd', s).value = ''; b.pred = x.dataset.p; Z.buzz(8); });
       const keep = () => { b.b = +$('#fb', s).value; b.like = +$('#lk', s).value * 10; const pd = $('#pd', s).value.trim(); if (pd) b.pred = pd.slice(0, 80); b.when = $('#wh', s).value.trim().slice(0, 60) || undefined; b.safe = $$('[data-s]', s).filter(x => x.checked).map(x => x.dataset.s); };
-      const sw = $('#sw', s); if (sw) sw.onclick = () => { keep(); const nb = fresh(k, b.lv, 1 + (b.swaps || 0) + (b.nf || 0)); Object.assign(b, { cat: nb.cat, j: nb.j, t: nb.t, custom: 0, swaps: (b.swaps || 0) + 1 }); plan(); };
-      $('#nf', s).onclick = () => { keep(); b.nf = (b.nf || 0) + 1; const nb = fresh(k, b.lv, 3 + b.nf + (b.swaps || 0)); Object.assign(b, { cat: nb.cat, j: nb.j, t: nb.t, custom: 0 }); plan(); };
+      const sw = $('#sw', s); if (sw) sw.onclick = () => { keep(); const nb = other(k, b.lv, 1 + (b.swaps || 0) + (b.nf || 0), b.t); Object.assign(b, { cat: nb.cat, j: nb.j, t: nb.t, custom: 0, swaps: (b.swaps || 0) + 1 }); plan(); };
+      $('#nf', s).onclick = () => { keep(); b.nf = (b.nf || 0) + 1; const nb = other(k, b.lv, 3 + b.nf + (b.swaps || 0), b.t); Object.assign(b, { cat: nb.cat, j: nb.j, t: nb.t, custom: 0 }); plan(); };
       const cu = $('#cu', s); if (cu) cu.onclick = () => { keep(); customPick(); };
       $('#st', s).onclick = () => { keep(); areas(() => { const nb = fresh(k, b.lv, (b.swaps || 0) + (b.nf || 0)); Object.assign(b, { cat: nb.cat, j: nb.j, t: nb.t, custom: 0 }); plan(); }); };
       $('#ok', s).onclick = () => { keep(); if (!b.pred) return Z.toast("Nimadan qo'rqishingizni belgilang"); b.plan = now(); d.x.br = { ...b }; save(k, d); Z.closeSheet(); Z.toast('Reja saqlandi. Qilgach, natijani belgilang'); onDone && onDone(); };

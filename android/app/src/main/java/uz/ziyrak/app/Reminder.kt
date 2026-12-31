@@ -69,7 +69,7 @@ object Reminder {
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(ctx)
         val n = b.setSmallIcon(R.drawable.ic_stat)
             .setContentTitle("Ziyrak: bugungi mashq")
-            .setContentText("25 daqiqa: bilim, haftaning mashqi va qisqa yozuv.")
+            .setContentText("25 daqiqa: bilim, haftaning mashqi va qisqa kundalik.")
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

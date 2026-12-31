@@ -55,7 +55,7 @@ Z.TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
 Z.IMAGES = Z.IMAGES || {};
 Z.img = (name, fallback, cls = '') => Z.IMAGES[name] ? `<img class="art ${cls}${name.startsWith('x-') ? ' scene' : ''}" src="img/${name}.webp" alt="" draggable="false">` : fallback;
 Z.has = n => !!Z.IMAGES[n];
-Z.DIMG = { breathDescribe: 'i-nafas', breath10: 'i-nafas', breath15: 'i-nafas', baseBreath: 'i-nafas', look: 'i-kuzatish', room: 'i-kuzatish', scene: 'i-rasm', sceneTest: 'i-rasm', link15: 'i-zanjir', words20: 'i-zanjir', baseWords: 'i-zanjir', palace10: 'i-saroy', palace15: 'i-saroy', palace20: 'i-saroy', palaceTest: 'i-xarid', people: 'i-odam', person: 'i-odam', changed: 'i-ozgardi', deep20: 'i-diqqat', deep25: 'i-diqqat', digitsFaces: 'i-raqam', digits20: 'i-raqam', digits30: 'i-raqam', faces5: 'i-yuz', sudoku: 'i-sudoku', sudokuHard: 'i-sudoku', math10: 'i-hisob', base0: 'i-olchov', base8: 'i-olchov', roomScene: 'i-kuzatish', roomBase: 'i-kuzatish', order: 'i-taymer', xPause: 'i-taymer', xNo: 'i-qulf', xVoice: 'i-odam', xTalk: 'i-eslatma', xControl: 'i-diqqat', xTime: 'i-kalendar', xPressure: 'i-nafas', xNego: 'i-xarid' };
+Z.DIMG = { breath3: 'i-nafas', breathDescribe: 'i-nafas', breath10: 'i-nafas', breath15: 'i-nafas', baseBreath: 'i-nafas', look: 'i-kuzatish', room: 'i-kuzatish', scene: 'i-rasm', sceneTest: 'i-rasm', link15: 'i-zanjir', words20: 'i-zanjir', baseWords: 'i-zanjir', palace10: 'i-saroy', palace15: 'i-saroy', palace20: 'i-saroy', palaceTest: 'i-xarid', people: 'i-odam', person: 'i-odam', changed: 'i-ozgardi', deep20: 'i-diqqat', deep25: 'i-diqqat', digitsFaces: 'i-raqam', digits20: 'i-raqam', digits30: 'i-raqam', faces5: 'i-yuz', sudoku: 'i-sudoku', sudokuHard: 'i-sudoku', math10: 'i-hisob', base0: 'i-olchov', base8: 'i-olchov', roomScene: 'i-kuzatish', roomBase: 'i-kuzatish', order: 'i-taymer', xPause: 'i-taymer', xNo: 'i-qulf', xVoice: 'i-odam', xTalk: 'i-eslatma', xControl: 'i-diqqat', xTime: 'i-kalendar', xPressure: 'i-nafas', xNego: 'i-xarid' };
 
 Z.flame = (big) => Z.has('i-olov') ? `<img class="art flimg ${big ? 'bigflame' : ''}" src="img/i-olov.webp" alt="">` : `<svg viewBox="0 0 40 48" class="${big ? 'bigflame' : ''}"><defs><linearGradient id="fg${big ? 1 : 0}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF6F2C"/><stop offset=".6" stop-color="#FFB13B"/><stop offset="1" stop-color="#FFE07A"/></linearGradient></defs>
 <path class="fl1" d="M20 46c-10 0-16-7-16-15 0-9 7-13 9-21 1 5 4 7 6 8 0-6 3-11 8-15-1 7 9 13 9 26 0 10-7 17-16 17z" fill="url(#fg${big ? 1 : 0})"/>
@@ -138,6 +138,7 @@ Z.sheet = (html, mount) => {
   w.innerHTML = `<div class="shbg"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
   $('#stage').appendChild(w);
   requestAnimationFrame(() => w.classList.add('on'));
+  ['input', 'click'].forEach(t => w.addEventListener(t, () => { w.dataset.touched = 1; }));
   w.querySelector('.shbg').onclick = () => Z.closeSheet();
   mount && mount(w.querySelector('.sheet'));
   return w.querySelector('.sheet');
@@ -145,17 +146,21 @@ Z.sheet = (html, mount) => {
 Z.closeSheet = (now) => {
   const w = $('.shwrap'); if (!w) return;
   if (now) { w.remove(); return; }
-  w.classList.remove('on'); setTimeout(() => w.remove(), 380);
+  w.dataset.closing = 1; w.classList.remove('on'); setTimeout(() => { w.remove(); Z.sheetClosed && Z.sheetClosed(); }, 380);
 };
-Z.confirm = (title, text, yes, no, onYes, danger) => Z.sheet(`<h2 class="disp">${title}</h2><p class="sub" style="margin:8px 0 18px">${text}</p>
+Z.confirm = (title, text, yes, no, onYes, danger, onNo) => Z.sheet(`<h2 class="disp">${title}</h2><p class="sub" style="margin:8px 0 18px">${text}</p>
   <div class="col"><button class="cta ${danger ? 'rose' : ''}" data-yes>${yes}</button><button class="cta ghost" data-no>${no}</button></div>`, s => {
   s.querySelector('[data-yes]').onclick = () => { Z.closeSheet(); onYes(); };
-  s.querySelector('[data-no]').onclick = () => Z.closeSheet();
+  s.querySelector('[data-no]').onclick = () => { Z.closeSheet(); onNo && onNo(); };
 });
 
 /* keep the screen on during long timers, where the browser allows it */
-let lock = null;
-Z.awake = async on => { try { if (window.Android && Android.keepAwake) { Android.keepAwake(!!on); return; } if (on && navigator.wakeLock && !lock) lock = await navigator.wakeLock.request('screen'); if (!on && lock) { await lock.release(); lock = null; } } catch (e) { lock = null; } };
+let lock = null, want = false;
+Z.awake = async on => { try { if (window.Android && Android.keepAwake) { Android.keepAwake(!!on); return; } want = !!on;
+  if (want && navigator.wakeLock && !lock) { const l = await navigator.wakeLock.request('screen'); if (!want || lock) { await l.release(); return; } lock = l; l.addEventListener('release', () => { if (lock === l) lock = null; }); }
+  if (!want && lock) { const l = lock; lock = null; await l.release(); } } catch (e) { lock = null; } };
+/* the browser drops the lock when the page is hidden: ask again on return */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && want) Z.awake(true); });
 
 Z.mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 Z.msS = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;

@@ -18,7 +18,20 @@ android {
     // Ilovaning o'zi (HTML/JS/rasmlar) repo ildizidagi web/ papkasidan olinadi.
     sourceSets["main"].assets.srcDirs("../../web")
 
+    // Doimiy imzo: kalit GitHub Secrets'dan keladi. U bo'lmasa, odatdagi debug kaliti ishlatiladi.
+    val keyFile = System.getenv("ZIYRAK_KALIT_FAYL")
+    if (!keyFile.isNullOrEmpty()) {
+        signingConfigs.create("doimiy") {
+            storeFile = file(keyFile)
+            storeType = "PKCS12"
+            storePassword = System.getenv("ZIYRAK_PAROL")
+            keyAlias = "ziyrak"
+            keyPassword = System.getenv("ZIYRAK_PAROL")
+        }
+    }
+
     buildTypes {
+        debug { signingConfigs.findByName("doimiy")?.let { signingConfig = it } }
         release { isMinifyEnabled = false }
     }
     compileOptions {

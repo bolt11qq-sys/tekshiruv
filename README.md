@@ -19,7 +19,7 @@ Natijalar telefonning o'zida saqlanadi (internet kerak emas). Sozlamalarda nusxa
 
 ## APK
 
-Har `main` ga yuklanganda GitHub Actions APK yasaydi: **Actions → APK → oxirgi yashil ishga tushirish → Artifacts → ziyrak-apk**. Zip ichidagi `ziyrak.apk` ni telefonga o'rnating (noma'lum manbadan o'rnatishga ruxsat so'raladi). Bu debug imzoli APK.
+Har `main` ga yuklanganda GitHub Actions APK yasaydi: **Actions → APK → oxirgi yashil ishga tushirish → Artifacts → ziyrak-apk**. Zip ichidagi `ziyrak.apk` ni telefonga o'rnating (noma'lum manbadan o'rnatishga ruxsat so'raladi). `ZIYRAK_KALIT` va `ZIYRAK_PAROL` maxfiy sozlamalari (Settings → Secrets and variables → Actions) bo'lsa, APK doimiy kalit bilan imzolanadi va eski versiya ustiga o'rnatiladi. Ular bo'lmasa, har yig'ishda kalit boshqa bo'ladi.
 
 ## Tuzilishi
 

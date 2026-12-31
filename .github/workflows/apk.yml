@@ -24,12 +24,34 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Imzo kaliti
+        env:
+          ZIYRAK_KALIT: ${{ secrets.ZIYRAK_KALIT }}
+          ZIYRAK_PAROL: ${{ secrets.ZIYRAK_PAROL }}
+        run: |
+          if [ -z "$ZIYRAK_KALIT" ] && [ -z "$ZIYRAK_PAROL" ]; then
+            echo "::warning::Doimiy kalit yo'q, APK vaqtinchalik kalit bilan imzolanadi"; exit 0
+          fi
+          if [ -z "$ZIYRAK_KALIT" ] || [ -z "$ZIYRAK_PAROL" ]; then
+            echo "::error::ZIYRAK_KALIT va ZIYRAK_PAROL ikkalasi ham kerak"; exit 1
+          fi
+          printf '%s' "$ZIYRAK_KALIT" | base64 -d > "$RUNNER_TEMP/ziyrak.p12"
+          echo "ZIYRAK_KALIT_FAYL=$RUNNER_TEMP/ziyrak.p12" >> "$GITHUB_ENV"
       - name: Debug APK
         working-directory: android
+        env:
+          ZIYRAK_PAROL: ${{ secrets.ZIYRAK_PAROL }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk ziyrak.apk
+      - name: Imzoni tekshirish
+        if: env.ZIYRAK_KALIT_FAYL != ''
+        run: |
+          rm -f "$ZIYRAK_KALIT_FAYL"
+          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs ziyrak.apk | tee imzo.txt
+          grep -q "85fc0f4ab78703757d80214eab10c21dcb800672a0718cf0e8bf19a0cf0e3ca9" imzo.txt || { echo "::error::APK kutilgan kalit bilan imzolanmagan"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: ziyrak-apk
